@@ -18,7 +18,7 @@ import { fontWeights } from "@/lib/font-weight"
 import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
 import { count, formatCpu, formatMemory, formatUptime } from "@/ports/format"
-import { icons } from "@/ports/icons"
+import { icons, processIcon } from "@/ports/icons"
 import {
   inOrder,
   matches,
@@ -32,9 +32,17 @@ const PORTS_SHOWN = 2
 const COLUMNS = 7
 
 const groups = [
-  { label: "All", keep: () => true },
-  { label: "Dev servers", keep: ({ group }: Process) => group === "dev" },
-  { label: "Apps", keep: ({ group }: Process) => group === "app" },
+  { label: "All", icon: icons.port, keep: () => true },
+  {
+    label: "Dev servers",
+    icon: icons.code,
+    keep: ({ group }: Process) => group === "dev",
+  },
+  {
+    label: "Apps",
+    icon: icons.window,
+    keep: ({ group }: Process) => group === "app",
+  },
 ]
 
 interface PortsViewProps {
@@ -43,12 +51,15 @@ interface PortsViewProps {
   heading: "h1" | "h2"
   /** Off for sample data, where the ports lead nowhere. */
   links?: boolean
+  /** Leaves out the groups, the search field and the lesser columns. */
+  simple?: boolean
 }
 
 export function PortsView({
   snapshot,
   heading: Heading,
   links = true,
+  simple = false,
 }: PortsViewProps) {
   const [group, setGroup] = useState(0)
   const [query, setQuery] = useState("")
@@ -126,34 +137,36 @@ export function PortsView({
       </div>
 
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Tabs
-            selectedIndex={group}
-            onSelect={setGroup}
-            idPrefix="group"
-            aria-label="Kind of process"
-          >
-            {groups.map(({ label }, index) => (
-              <TabsItem key={label} index={index} label={label} />
-            ))}
-          </Tabs>
-          <div className="relative w-56 max-sm:w-full">
-            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground">
-              <icons.search size={16} />
-            </span>
-            <Input
-              type="search"
-              aria-label="Find a port, project or process"
-              placeholder="Find a port or project"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") setQuery("")
-              }}
-              className="pl-9"
-            />
+        {!simple && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Tabs
+              selectedIndex={group}
+              onSelect={setGroup}
+              idPrefix="group"
+              aria-label="Kind of process"
+            >
+              {groups.map(({ label, icon }, index) => (
+                <TabsItem key={label} index={index} label={label} icon={icon} />
+              ))}
+            </Tabs>
+            <div className="relative w-56 max-sm:w-full">
+              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground">
+                <icons.search size={16} />
+              </span>
+              <Input
+                type="search"
+                aria-label="Find a port, project or process"
+                placeholder="Find a port or project"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") setQuery("")
+                }}
+                className="pl-9"
+              />
+            </div>
           </div>
-        </div>
+        )}
 
         <div
           className="tabular-nums max-sm:[&_:is(td,th)]:px-1.5 [&_tbody_tr[data-fluid-hover-index]]:cursor-pointer"
@@ -170,8 +183,10 @@ export function PortsView({
                 <TableHead>Process</TableHead>
                 {header("memory", 1, "Memory")}
                 {header("cpu", 2, "CPU", "max-sm:hidden")}
-                {header("uptime", 3, "Uptime", "max-sm:hidden")}
-                <TableHead className="max-md:hidden">PID</TableHead>
+                {!simple && header("uptime", 3, "Uptime", "max-sm:hidden")}
+                {!simple && (
+                  <TableHead className="max-md:hidden">PID</TableHead>
+                )}
                 <TableHead className="w-10">
                   <span className="sr-only">Details</span>
                 </TableHead>
@@ -201,6 +216,7 @@ export function PortsView({
                     hot={process === hottest}
                     share={process.memory / mostMemory}
                     links={links}
+                    simple={simple}
                     open={process.pid === openPid}
                     onToggle={() =>
                       setOpenPid(process.pid === openPid ? null : process.pid)
@@ -285,6 +301,7 @@ interface ProcessRowProps {
   /** Memory next to the largest one in the list, from 0 to 1. */
   share: number
   links: boolean
+  simple: boolean
   open: boolean
   onToggle: () => void
 }
@@ -295,10 +312,12 @@ function ProcessRow({
   hot,
   share,
   links,
+  simple,
   open,
   onToggle,
 }: ProcessRowProps) {
   const details = useId()
+  const Icon = icons[processIcon(process)]
   const label = open ? "Hide details" : "Show details"
   const more = process.ports.length - PORTS_SHOWN
   const reachable = process.ports.some((port) => port.open)
@@ -327,7 +346,7 @@ function ProcessRow({
                   tabIndex={0}
                   role="img"
                   aria-label="Open to your network"
-                  className="text-muted-foreground"
+                  className="text-muted-foreground max-sm:hidden"
                 >
                   <icons.network size={14} />
                 </span>
@@ -336,11 +355,16 @@ function ProcessRow({
           </span>
         </TableCell>
         <TableCell className="w-full max-w-0">
-          <span className="flex gap-2">
-            <span className="max-w-full shrink-0 truncate text-foreground">
+          <span className="flex items-center gap-2">
+            <span className="shrink-0">
+              <Icon size={16} />
+            </span>
+            <span className="min-w-0 truncate text-foreground">
               {process.name}
             </span>
-            <span className="truncate max-sm:hidden">{process.project}</span>
+            <span className="min-w-0 shrink-[9] truncate max-sm:hidden">
+              {process.project}
+            </span>
           </span>
         </TableCell>
         <TableCell className="whitespace-nowrap">
@@ -365,10 +389,15 @@ function ProcessRow({
         <TableCell className="whitespace-nowrap max-sm:hidden">
           <span className="text-foreground">{formatCpu(process.cpu)}</span>
         </TableCell>
-        <TableCell className="whitespace-nowrap max-sm:hidden">
-          {formatUptime(process.uptime)}
-        </TableCell>
-        <TableCell className="max-md:hidden">{process.pid}</TableCell>
+        {!simple && (
+          <>
+            {" "}
+            <TableCell className="whitespace-nowrap max-sm:hidden">
+              {formatUptime(process.uptime)}
+            </TableCell>
+            <TableCell className="max-md:hidden">{process.pid}</TableCell>
+          </>
+        )}{" "}
         <TableCell>
           <span className="-my-2 flex">
             <Tooltip content={label}>
