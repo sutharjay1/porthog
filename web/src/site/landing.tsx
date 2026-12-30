@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 
 import {
   Card,
@@ -20,7 +20,7 @@ import { CopyInstall, InstallCommand } from "@/site/copy-install"
 import { PortBlocks } from "@/site/port-blocks"
 import { sample } from "@/site/sample"
 import { terminalDetails, terminalTable } from "@/site/terminal"
-import { XLogo } from "@/site/x-logo"
+import { GitHubLogo, XLogo } from "@/site/social-logos"
 
 export function Landing() {
   return (
@@ -36,25 +36,53 @@ export function Landing() {
         <Install />
       </main>
 
-      <footer
-        className={cn(
-          typeClass("subtitle"),
-          "flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-muted-foreground"
-        )}
-      >
-        <p>For Macs with Apple silicon</p>
-        <a
-          href="https://x.com/sutharjay0"
-          target="_blank"
-          rel="noreferrer"
-          aria-label="@sutharjay0 on X"
-          className="relative flex items-center gap-2 text-foreground underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-3 hover:underline"
-        >
-          <XLogo size={16} />
-          @sutharjay0
-        </a>
+      <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+        <Logo />
+        <nav aria-label="Porthog elsewhere" className="flex items-center gap-6">
+          <FooterLink
+            href="https://x.com/sutharjay0"
+            label="@sutharjay0 on X"
+            logo={<XLogo size={16} />}
+          >
+            @sutharjay0
+          </FooterLink>
+          <FooterLink
+            href="https://github.com/sutharjay1/porthog"
+            label="Porthog on GitHub"
+            logo={<GitHubLogo size={16} />}
+          >
+            GitHub
+          </FooterLink>
+        </nav>
       </footer>
     </div>
+  )
+}
+
+interface FooterLinkProps {
+  href: string
+  label: string
+  logo: ReactNode
+  children: string
+}
+
+function FooterLink({ href, label, logo, children }: FooterLinkProps) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={label}
+      className={cn(
+        typeClass("subtitle"),
+        "group relative flex items-center gap-2 after:absolute after:-inset-x-2 after:-inset-y-3"
+      )}
+    >
+      {logo}
+      <span className="underline-offset-4 group-hover:underline">
+        {children}
+      </span>
+    </a>
   )
 }
 
