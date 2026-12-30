@@ -73,8 +73,8 @@ fn socket_inodes(pid: i32) -> Vec<String> {
 }
 
 /// The sockets that listen, by number.
-fn parse_table(table: &str) -> impl Iterator<Item = (String, Listener)> {
-    table.lines().skip(1).filter_map(|line| {
+fn parse_table(table: &str) -> Vec<(String, Listener)> {
+    let read = |line: &str| {
         let mut fields = line.split_ascii_whitespace();
         let (address, port) = fields.nth(1)?.split_once(':')?;
         if fields.nth(1)? != TCP_LISTEN {
@@ -85,7 +85,8 @@ fn parse_table(table: &str) -> impl Iterator<Item = (String, Listener)> {
             address: parse_address(address)?,
         };
         Some((fields.nth(5)?.to_string(), listener))
-    })
+    };
+    table.lines().skip(1).filter_map(read).collect()
 }
 
 /// Four or sixteen bytes in network order, printed as numbers of four bytes
@@ -220,13 +221,12 @@ mod tests {
    1: 0100007F:1F90 0100007F:C350 01 00000000:00000000 00:00000000 00000000  1000        0 42 1 0 20 4 0 10 -1
    2: 00000000000000000000000001000000:0BB8 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 43 1 0 100 0 0 10 0
    3: broken";
-        let found: Vec<_> = parse_table(table).collect();
         let listener = |port, address: &str| Listener {
             port,
             address: address.parse().unwrap(),
         };
         assert_eq!(
-            found,
+            parse_table(table),
             [
                 ("41".to_string(), listener(8080, "127.0.0.1")),
                 ("43".to_string(), listener(3000, "::1")),
