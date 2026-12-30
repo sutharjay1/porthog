@@ -1,9 +1,10 @@
 [package]
 name = "porthog"
-version = "0.1.3"
+version = "0.1.4"
 edition = "2024"
 rust-version = "1.88"
 description = "See every localhost port in use, and the memory and CPU behind it"
+license = "MIT"
 repository = "https://github.com/sutharjay1/porthog"
 homepage = "https://porthog.pages.dev"
 publish = false
