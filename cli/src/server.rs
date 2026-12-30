@@ -219,6 +219,36 @@ mod tests {
         assert!(ask(port, "GET", "/?a=b", &local).starts_with("HTTP/1.1 200"));
     }
 
+    /// Porthog collects nothing. See CONTRIBUTING.md before changing this.
+    #[test]
+    fn browser_view_only_asks_the_command() {
+        let page = include_str!("../ui/index.html");
+        let style = include_str!("../ui/app.css");
+        let script = include_str!("../ui/app.js");
+        for (name, text) in [("page", page), ("style", style), ("script", script)] {
+            for word in [
+                "kobbe",
+                "sendBeacon",
+                "XMLHttpRequest",
+                "WebSocket",
+                "EventSource",
+            ] {
+                assert!(!text.contains(word), "{name} has {word}");
+            }
+        }
+        assert!(!page.contains("//"), "the page loads from elsewhere");
+        assert!(!style.contains("@import"), "the style imports a file");
+        for file in style.split("url(").skip(1) {
+            let own = file.starts_with('/') && !file.starts_with("//");
+            assert!(own || file.starts_with("\"data:"), "the style loads a file");
+        }
+        let requests: Vec<_> = script.split("fetch(").skip(1).collect();
+        assert!(!requests.is_empty());
+        for request in requests {
+            assert!(request[1..].starts_with("/api/"), "asks for something else");
+        }
+    }
+
     #[test]
     fn knows_when_it_already_runs() {
         assert!(is_running(start()));
