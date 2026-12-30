@@ -1,0 +1,96 @@
+import type { ComponentType } from "react";
+import {
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bell, Brain, Calendar, Check,
+  ChevronDown, ChevronRight, ChevronsUpDown, Circle, CircleAlert, Clock, Copy,
+  CornerDownLeft, CornerDownRight, Dot, File, Folder, Fullscreen, FullscreenExit,
+  Globe, GripVertical, Heart, Home, Image as ImageIcon, Inbox, Info, LibraryBig, Lightbulb,
+  Link, ListFilter, Loader, Lock, Mail, Menu, Message, Minus, Monitor, Moon,
+  MoreHorizontal, MoreVertical, Paintbrush, Palette, PanelLeft, PanelRight,
+  Pause, Pen, Pipette, Play, Plus, RotateCcw, Rocket, Scaling, Search,
+  Settings, Shield, SkipForward, SlidersHorizontal, Square, Star, Sun, Tag,
+  User, Users, X,
+} from "@keyline-icons/react";
+import type { IconComponent, IconComponentProps, IconName } from "@/lib/icon-context";
+
+// Keyline draws on the same 24 grid with a 2px line. The components ask for
+// 1.5 at rest, so the adapter forwards stroke width untouched.
+function keyline(
+  Icon: ComponentType<{ size?: number | string; strokeWidth?: number | string; className?: string }>,
+): IconComponent {
+  return function KeylineIcon({ size, strokeWidth = 1.5, className }: IconComponentProps) {
+    return <Icon size={size} strokeWidth={strokeWidth} className={className} aria-hidden />;
+  };
+}
+
+export { keyline };
+
+export const keylineIcons: Record<IconName, IconComponent> = {
+  "chevron-right": keyline(ChevronRight),
+  "chevron-down": keyline(ChevronDown),
+  pipette: keyline(Pipette),
+  x: keyline(X),
+  copy: keyline(Copy),
+  menu: keyline(Menu),
+  dot: keyline(Dot),
+  monitor: keyline(Monitor),
+  sun: keyline(Sun),
+  moon: keyline(Moon),
+  "rectangle-horizontal": keyline(Square),
+  circle: keyline(Circle),
+  square: keyline(Square),
+  "square-library": keyline(LibraryBig),
+  clock: keyline(Clock),
+  star: keyline(Star),
+  settings: keyline(Settings),
+  plus: keyline(Plus),
+  "arrow-left": keyline(ArrowLeft),
+  "arrow-right": keyline(ArrowRight),
+  "arrow-up": keyline(ArrowUp),
+  "arrow-down": keyline(ArrowDown),
+  search: keyline(Search),
+  loader: keyline(Loader),
+  users: keyline(Users),
+  lock: keyline(Lock),
+  mail: keyline(Mail),
+  bell: keyline(Bell),
+  shield: keyline(Shield),
+  palette: keyline(Palette),
+  lightbulb: keyline(Lightbulb),
+  rocket: keyline(Rocket),
+  heart: keyline(Heart),
+  paintbrush: keyline(Paintbrush),
+  brain: keyline(Brain),
+  globe: keyline(Globe),
+  user: keyline(User),
+  image: keyline(ImageIcon),
+  link: keyline(Link),
+  check: keyline(Check),
+  "rotate-ccw": keyline(RotateCcw),
+  play: keyline(Play),
+  pause: keyline(Pause),
+  home: keyline(Home),
+  "message-circle": keyline(Message),
+  inbox: keyline(Inbox),
+  pencil: keyline(Pen),
+  scaling: keyline(Scaling),
+  "skip-forward": keyline(SkipForward),
+  "corner-down-right": keyline(CornerDownRight),
+  "corner-down-left": keyline(CornerDownLeft),
+  "panel-left": keyline(PanelLeft),
+  "panel-right": keyline(PanelRight),
+  "chevrons-up-down": keyline(ChevronsUpDown),
+  "more-horizontal": keyline(MoreHorizontal),
+  "more-vertical": keyline(MoreVertical),
+  calendar: keyline(Calendar),
+  folder: keyline(Folder),
+  "sliders-horizontal": keyline(SlidersHorizontal),
+  info: keyline(Info),
+  "circle-alert": keyline(CircleAlert),
+  file: keyline(File),
+  minus: keyline(Minus),
+  maximize: keyline(Fullscreen),
+  minimize: keyline(FullscreenExit),
+  "grip-vertical": keyline(GripVertical),
+  tag: keyline(Tag),
+  filter: keyline(ListFilter),
+};
