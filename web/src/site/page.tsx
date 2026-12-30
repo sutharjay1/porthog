@@ -1,12 +1,11 @@
-import { StrictMode } from "react"
+import { StrictMode, type ReactNode } from "react"
 
 import { Providers } from "@/ports/providers"
-import { Landing } from "@/site/landing"
 
-export const page = (
-  <StrictMode>
-    <Providers>
-      <Landing />
-    </Providers>
-  </StrictMode>
-)
+export function page(content: ReactNode) {
+  return (
+    <StrictMode>
+      <Providers>{content}</Providers>
+    </StrictMode>
+  )
+}

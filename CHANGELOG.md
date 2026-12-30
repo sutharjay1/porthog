@@ -1,0 +1,55 @@
+# Changelog
+
+New in Porthog, newest first. The page at
+[porthog.dev/changelog](https://porthog.dev/changelog) is made from this file.
+[CONTRIBUTING.md](CONTRIBUTING.md#changelog) shows how to add a release.
+
+## 0.1.4: Every process shows its own icon
+
+2026-12-31
+
+You can now find a process in the browser view by its icon.
+
+- **Apps.** An installed app shows the icon it has on your Mac.
+- **Tools.** Tools such as Next.js, Vite, Docker, PostgreSQL and Redis show
+  their logo.
+- **Rows.** An open row and its details are now one block, and a port is
+  underlined when you point at it.
+
+Porthog also has a license now. It is open source under
+[MIT](https://github.com/sutharjay1/porthog/blob/main/LICENSE).
+
+## 0.1.3: A new logo
+
+2026-12-31
+
+The pig is gone. The new logo is the colon from `localhost:3000`, turned on its
+side. It still looks a little like a pig's nose.
+
+## 0.1.2: Rounded corners
+
+2026-12-31
+
+The browser view has rounded corners and softer icons.
+
+## 0.1.1: An icon for each kind of process
+
+2026-12-31
+
+The browser view now has an icon beside each process, so you can tell a dev
+server, a database, a cloud tool and an app apart. The tabs above the list have
+icons too.
+
+## 0.1.0: The first release
+
+2026-12-31
+
+One command shows every localhost port in use, what runs on it, and how much
+memory and CPU it takes.
+
+- `porthog` lists every port, with the largest memory first.
+- `porthog 3000` shows what runs on one port.
+- `porthog ui` opens the same list in your browser and keeps it current.
+- `porthog --sort cpu` sorts by memory, CPU or port.
+- `porthog --dev` leaves out macOS and installed apps.
+- `porthog --json` prints the list for a script.

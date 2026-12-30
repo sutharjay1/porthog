@@ -25,8 +25,13 @@ export default defineConfig({
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
-  // Not "assets": some browsers may still hold broken copies from that path.
-  build: { assetsDir: "static" },
+  // The changelog page reads CHANGELOG.md from the folder above.
+  server: { fs: { allow: [".."] } },
+  build: {
+    // Not "assets": some browsers may still hold broken copies from that path.
+    assetsDir: "static",
+    rollupOptions: { input: ["index.html", "changelog.html"] },
+  },
   // The prerender step runs the page in Node, where these need bundling.
   ssr: { noExternal: true },
 })
