@@ -1,10 +1,10 @@
 # Porthog
 
-See which localhost port is hogging your Mac. Porthog lists every port in use on
-your Mac, with the memory and CPU of the process behind it. Look in the
+Find the dev server hogging your Mac. Porthog is a Mac command that shows every
+localhost port, what runs on it and how much memory it takes. Look in the
 terminal or in your browser.
 
-![Porthog shows the port that uses the most memory](web/public/og.png)
+![Localhost ports drawn as blocks. Port 3000 takes the most memory](web/public/og.png)
 
 ## Install
 
