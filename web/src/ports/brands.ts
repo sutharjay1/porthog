@@ -43,7 +43,7 @@ import {
   type SimpleIcon,
 } from "simple-icons"
 
-import type { Process } from "@/ports/types"
+import type { Process, Snapshot } from "@/ports/types"
 
 /** The official logo of a tool, by the first word of its process name. */
 const logos: Record<string, SimpleIcon> = {
@@ -96,11 +96,16 @@ const logos: Record<string, SimpleIcon> = {
   wrangler: siCloudflare,
 }
 
-const system = /^\/(System|usr\/libexec|usr\/sbin)\//
+const macos = /^\/(System|usr\/libexec|usr\/sbin)\//
 
-export function logoOf({ name, command }: Process): SimpleIcon | undefined {
+export function logoOf(
+  { name, command }: Process,
+  system: Snapshot["system"]
+): SimpleIcon | undefined {
   const logo = logos[name.toLowerCase().split(" ")[0]]
-  return logo ?? (system.test(command) ? siApple : undefined)
+  return (
+    logo ?? (system === "macos" && macos.test(command) ? siApple : undefined)
+  )
 }
 
 /** Undefined for a logo so dark that it would vanish on a dark page. It then

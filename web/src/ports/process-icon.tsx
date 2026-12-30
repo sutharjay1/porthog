@@ -2,11 +2,16 @@ import { useState } from "react"
 
 import { colorOf, logoOf } from "@/ports/brands"
 import { icons, processIcon } from "@/ports/icons"
-import type { Process } from "@/ports/types"
+import type { Process, Snapshot } from "@/ports/types"
+
+interface ProcessIconProps {
+  process: Process
+  system: Snapshot["system"]
+}
 
 /** The icon of the app itself, else the logo of the tool, else a plain icon
  *  for what it is. The name stands beside it, so all three are decoration. */
-export function ProcessIcon({ process }: { process: Process }) {
+export function ProcessIcon({ process, system }: ProcessIconProps) {
   const [failed, setFailed] = useState(false)
   if (process.icon && !failed)
     return (
@@ -21,7 +26,7 @@ export function ProcessIcon({ process }: { process: Process }) {
       />
     )
 
-  const logo = logoOf(process)
+  const logo = logoOf(process, system)
   if (logo)
     return (
       <svg

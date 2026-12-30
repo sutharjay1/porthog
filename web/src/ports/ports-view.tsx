@@ -215,6 +215,7 @@ export function PortsView({
                   <ProcessRow
                     key={process.pid}
                     process={process}
+                    system={snapshot.system}
                     index={index}
                     hot={process === hottest}
                     share={process.memory / mostMemory}
@@ -238,6 +239,16 @@ export function PortsView({
             )}
           >
             {`${count(ports, "port", "ports")} in ${count(rows.length, "process", "processes")}, using ${formatMemory(total)} of ${Math.round(snapshot.totalMemory / 1024 ** 3)} GB`}
+          </p>
+        )}
+        {snapshot.hidden.length > 0 && (
+          <p
+            className={cn(
+              typeClass("caption"),
+              "px-3 text-muted-foreground tabular-nums"
+            )}
+          >
+            {`${snapshot.hidden.length === 1 ? "Port" : "Ports"} ${snapshot.hidden.join(", ")} ${snapshot.hidden.length === 1 ? "belongs" : "belong"} to another user. Run Porthog with sudo to see more.`}
           </p>
         )}
       </div>
@@ -299,6 +310,7 @@ function SortHead({
 
 interface ProcessRowProps {
   process: Process
+  system: Snapshot["system"]
   index: number
   hot: boolean
   /** Memory next to the largest one in the list, from 0 to 1. */
@@ -311,6 +323,7 @@ interface ProcessRowProps {
 
 function ProcessRow({
   process,
+  system,
   index,
   hot,
   share,
@@ -360,7 +373,7 @@ function ProcessRow({
         <TableCell className="w-full max-w-0">
           <span className="flex items-center gap-2">
             <span className="shrink-0">
-              <ProcessIcon process={process} />
+              <ProcessIcon process={process} system={system} />
             </span>
             <span className="min-w-0 truncate text-foreground">
               {process.name}
