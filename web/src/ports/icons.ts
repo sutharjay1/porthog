@@ -7,12 +7,15 @@ import {
   CodeXml,
   Database,
   EthernetPort,
+  Eye,
   Globe,
+  Lock,
   Moon,
   Search,
   Server,
   Sun,
   Terminal,
+  Bin,
 } from "@keyline-icons/react"
 import { Pig } from "@keyline-icons/react/fill"
 
@@ -35,6 +38,9 @@ export const icons = {
   cloud: keyline(Cloud),
   database: keyline(Database),
   server: keyline(Server),
+  look: keyline(Eye),
+  private: keyline(Lock),
+  remove: keyline(Bin),
 }
 
 const databases = /postgres|redis|mysql|mariadb|mongo|clickhouse|valkey/i

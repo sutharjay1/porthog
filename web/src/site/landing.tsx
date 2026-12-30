@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 
 import {
   Card,
@@ -8,9 +8,7 @@ import {
   CardMedia,
   CardTitle,
 } from "@/components/ui/card"
-import { Tabs, TabsItem } from "@/components/ui/tabs"
 import { fontWeights } from "@/lib/font-weight"
-import { useIcons } from "@/lib/icon-context"
 import { useShape } from "@/lib/shape-context"
 import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
@@ -18,45 +16,24 @@ import { icons } from "@/ports/icons"
 import { Logo } from "@/ports/logo"
 import { PortsView } from "@/ports/ports-view"
 import { ThemeButton } from "@/ports/theme"
-import { trackCopy } from "@/site/analytics"
-import { InstallCommand } from "@/site/install-command"
+import { CopyInstall, InstallCommand } from "@/site/copy-install"
+import { PortBlocks } from "@/site/port-blocks"
 import { sample } from "@/site/sample"
-import { terminalTable } from "@/site/terminal"
+import { terminalDetails, terminalTable } from "@/site/terminal"
 import { XLogo } from "@/site/x-logo"
-
-const commands = [
-  { command: "porthog", meaning: "List every port", icon: icons.terminal },
-  {
-    command: "porthog ui",
-    meaning: "Open the browser view",
-    icon: icons.window,
-  },
-  { command: "porthog 3000", meaning: "Look at one port", icon: icons.port },
-]
 
 export function Landing() {
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-8 px-5 pt-4 pb-8 sm:gap-10">
+    <div className="mx-auto flex max-w-4xl flex-col px-5 pt-4 pb-8">
       <header className="flex items-center justify-between">
         <Logo />
         <ThemeButton />
       </header>
 
-      <main className="flex flex-col gap-8">
-        <section className="flex flex-col gap-4">
-          <h1
-            className="text-[length:clamp(1.75rem,5vw,2.25rem)] leading-[1.15] text-balance"
-            style={{ fontVariationSettings: fontWeights.semibold }}
-          >
-            See which localhost port is hogging your Mac
-          </h1>
-          <p className={cn(typeClass("title"), "text-muted-foreground")}>
-            Every port in use, with the memory and CPU behind it.
-          </p>
-          <InstallCommand />
-        </section>
-        <Preview />
-        <Commands />
+      <main className="flex flex-col gap-16 pt-10 pb-16 sm:gap-24 sm:pt-16 sm:pb-24">
+        <Hero />
+        <Questions />
+        <Install />
       </main>
 
       <footer
@@ -65,7 +42,7 @@ export function Landing() {
           "flex flex-wrap justify-between gap-x-6 gap-y-2 text-muted-foreground"
         )}
       >
-        <p>Read only. For Macs with Apple silicon.</p>
+        <p>For Macs with Apple silicon</p>
         <a
           href="https://x.com/sutharjay0"
           target="_blank"
@@ -81,93 +58,181 @@ export function Landing() {
   )
 }
 
-/** Both panels share one cell, so the page keeps its height between them. */
-function Preview() {
-  const corners = useShape()
-  const [view, setView] = useState(0)
-  const panel = (index: number) => ({
-    role: "tabpanel",
-    id: `view-panel-${index}`,
-    "aria-labelledby": `view-tab-${index}`,
-    inert: view !== index,
-    className: cn(
-      "col-start-1 row-start-1 min-w-0 p-4 sm:p-5",
-      view !== index && "invisible"
-    ),
-  })
+function Hero() {
   return (
-    <section className={cn(corners.container, "border border-border")}>
-      <div className="border-b border-border p-2">
-        <Tabs
-          selectedIndex={view}
-          onSelect={setView}
-          idPrefix="view"
-          aria-label="Example"
+    <section className="grid items-center gap-10 md:grid-cols-2">
+      <div className="flex flex-col items-start gap-5">
+        <h1
+          className="text-[length:clamp(2.25rem,6vw,3.25rem)] leading-[1.06] text-balance"
+          style={{ fontVariationSettings: fontWeights.semibold }}
         >
-          <TabsItem index={0} label="Browser" icon={icons.window} />
-          <TabsItem index={1} label="Terminal" icon={icons.terminal} />
-        </Tabs>
+          Find the dev server hogging your Mac
+        </h1>
+        <p
+          className={cn(
+            typeClass("title"),
+            "max-w-[40ch] text-pretty text-muted-foreground"
+          )}
+        >
+          Porthog is a Mac command that shows every localhost port, what runs on
+          it and how much memory it takes.
+        </p>
+        <CopyInstall label="Copy install command" />
       </div>
-      <div className="grid">
-        <div {...panel(0)}>
-          <PortsView snapshot={sample} heading="h2" links={false} simple />
+      <figure className="flex flex-col gap-3">
+        <div className="h-80 sm:h-96">
+          <PortBlocks processes={sample.processes} />
         </div>
-        <div {...panel(1)}>
-          <pre
-            tabIndex={0}
-            aria-label="What porthog prints"
-            className={cn(typeClass("caption"), "overflow-x-auto font-mono")}
-          >
-            {`$ porthog\n${terminalTable(sample.processes)}`}
-          </pre>
+        <figcaption className={cn(typeClass("body"), "text-muted-foreground")}>
+          An example Mac. The bigger the block, the more memory it takes.
+        </figcaption>
+      </figure>
+    </section>
+  )
+}
+
+const questions = [
+  {
+    question: "What takes my memory?",
+    command: "porthog",
+    icon: icons.terminal,
+    answer: (
+      <Printed command="porthog" text={terminalTable(sample.processes)} />
+    ),
+  },
+  {
+    question: "What runs on port 3000?",
+    command: "porthog 3000",
+    icon: icons.port,
+    answer: (
+      <Printed
+        command="porthog 3000"
+        text={terminalDetails(sample.processes[0])}
+      />
+    ),
+  },
+  {
+    question: "Can I see it in a browser?",
+    command: "porthog ui",
+    icon: icons.window,
+    answer: <PortsView snapshot={sample} heading="h2" links={false} simple />,
+  },
+]
+
+function Questions() {
+  const corners = useShape()
+  const [chosen, setChosen] = useState(0)
+  return (
+    <section className="flex flex-col gap-6">
+      <SectionHeading
+        title="One command for each question"
+        text="Pick a question to see what Porthog answers."
+      />
+      <div className="grid items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <CardGroup orientation="inline" separated>
+          {questions.map(({ question, command, icon }, index) => (
+            <Card
+              key={command}
+              label={`${question} ${command}`}
+              selected={index === chosen}
+              onClick={() => setChosen(index)}
+            >
+              <CardMedia icon={icon} />
+              <CardHeader>
+                <CardTitle>{question}</CardTitle>
+                <CardDescription>
+                  <span className="font-mono">{command}</span>
+                </CardDescription>
+              </CardHeader>
+            </Card>
+          ))}
+        </CardGroup>
+        {/* The answers share one cell, so the page keeps its height. */}
+        <div className={cn(corners.container, "grid border border-border")}>
+          {questions.map(({ command, answer }, index) => (
+            <div
+              key={command}
+              inert={index !== chosen}
+              className={cn(
+                "col-start-1 row-start-1 min-w-0 p-4 sm:p-5",
+                index !== chosen && "invisible"
+              )}
+            >
+              {answer}
+            </div>
+          ))}
         </div>
       </div>
     </section>
   )
 }
 
-function Commands() {
-  const { check } = useIcons()
-  const [copied, setCopied] = useState<string | null>(null)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
-
-  async function copy(command: string) {
-    clearTimeout(timer.current)
-    try {
-      await navigator.clipboard.writeText(command)
-    } catch {
-      return
-    }
-    setCopied(command)
-    trackCopy(command)
-    timer.current = setTimeout(() => setCopied(null), 1800)
-  }
-
+function Printed({ command, text }: { command: string; text: string }) {
   return (
-    <section aria-label="Commands">
-      <CardGroup columns={3} border="outlined">
-        {commands.map(({ command, meaning, icon }) => (
-          <Card
-            key={command}
-            label={`Copy ${command}`}
-            onClick={() => copy(command)}
+    <pre
+      tabIndex={0}
+      aria-label={`What ${command} prints`}
+      className={cn(typeClass("caption"), "overflow-x-auto font-mono")}
+    >
+      <span className="text-muted-foreground">{`$ ${command}\n\n`}</span>
+      {text}
+    </pre>
+  )
+}
+
+const facts = [
+  {
+    icon: icons.look,
+    text: "It only looks. It never stops or changes a process.",
+  },
+  {
+    icon: icons.private,
+    text: "Your list stays on your Mac. Nothing is uploaded.",
+  },
+  {
+    icon: icons.remove,
+    text: "It is one file. Delete ~/.local/bin/porthog to remove it.",
+  },
+]
+
+function Install() {
+  return (
+    <section className="flex flex-col gap-6">
+      <SectionHeading
+        title="Install it with one line"
+        text="Paste this into Terminal, then run porthog."
+      />
+      <InstallCommand />
+      <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-3">
+        {facts.map(({ icon: Icon, text }) => (
+          <li
+            key={text}
+            className={cn(
+              typeClass("body"),
+              "flex gap-2.5 text-muted-foreground"
+            )}
           >
-            <CardHeader>
-              <CardMedia icon={copied === command ? check : icon} />
-              <CardTitle>
-                <span className="font-mono">{command}</span>
-              </CardTitle>
-              <CardDescription>
-                {copied === command ? "Copied" : meaning}
-              </CardDescription>
-            </CardHeader>
-          </Card>
+            <span className="shrink-0 pt-px text-foreground">
+              <Icon size={18} />
+            </span>
+            <span className="min-w-0 text-pretty wrap-anywhere">{text}</span>
+          </li>
         ))}
-      </CardGroup>
-      <span role="status" className="sr-only">
-        {copied ? `Copied ${copied}` : ""}
-      </span>
+      </ul>
     </section>
+  )
+}
+
+function SectionHeading({ title, text }: { title: string; text: string }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <h2
+        className={cn(typeClass("display"), "text-balance")}
+        style={{ fontVariationSettings: fontWeights.semibold }}
+      >
+        {title}
+      </h2>
+      <p className={cn(typeClass("title"), "text-muted-foreground")}>{text}</p>
+    </div>
   )
 }

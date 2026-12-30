@@ -33,3 +33,26 @@ export function terminalTable(processes: Process[]) {
   const summary = `${count(ports, "port", "ports")} in ${count(processes.length, "process", "processes")}, ${formatMemory(memory)}`
   return [...lines, "", summary].join("\n")
 }
+
+/** What `porthog 3000` prints for one port, as in `print.rs`. */
+export function terminalDetails(process: Process) {
+  const [{ port, addresses, open }] = process.ports
+  const reach = open ? "Open to your network" : "Only this computer"
+  const rows = [
+    ["Process", process.name],
+    ["Project", process.project],
+    ["Memory", formatMemory(process.memory)],
+    ["CPU", formatCpu(process.cpu)],
+    ["Uptime", formatUptime(process.uptime)],
+    ["PID", String(process.pid)],
+    ["Access", `${reach} (${addresses.join(", ")})`],
+    ["Folder", process.folder],
+    ["Command", process.command],
+  ]
+  return [
+    `http://localhost:${port}`,
+    ...rows
+      .filter(([, value]) => value)
+      .map(([label, value]) => `${label?.padEnd(7)}  ${value}`),
+  ].join("\n")
+}
