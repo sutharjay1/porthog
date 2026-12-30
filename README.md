@@ -44,15 +44,27 @@ row for its folder, its full command and who can reach the port.
 
 ## What it can see
 
-Porthog only reads. It cannot stop a process and it sends nothing anywhere.
-The website counts visits with [Kobbe](https://kobbe.io), without cookies.
+Porthog only reads. It cannot stop a process.
 The browser view answers your own computer only, on port 7678 or on a free
 port when that one is taken.
 
 macOS hides the details of processes that belong to other users. Run
 `sudo porthog` to include them.
 
+## Privacy
+
+Porthog collects nothing. The command and `porthog ui` have no analytics, no
+telemetry and no update checks. Your ports, projects and commands never leave
+your Mac.
+
+The website, [porthog.pages.dev](https://porthog.pages.dev), is separate. It
+counts visits and clicks on its copy buttons with [Kobbe](https://kobbe.io),
+without cookies. It cannot see your ports.
+
 ## Work on it
+
+[CONTRIBUTING.md](CONTRIBUTING.md) has the rules, and the first is no tracking
+in the tool.
 
 You need Rust 1.88 or later and Node.js 22 or later.
 
