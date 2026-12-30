@@ -6,7 +6,7 @@ rust-version = "1.88"
 description = "See every localhost port in use, and the memory and CPU behind it"
 license = "MIT"
 repository = "https://github.com/sutharjay1/porthog"
-homepage = "https://porthog.pages.dev"
+homepage = "https://porthog.dev"
 publish = false
 
 [dependencies]

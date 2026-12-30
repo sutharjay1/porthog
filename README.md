@@ -14,7 +14,7 @@ terminal or in your browser.
 ## Install
 
 ```bash
-curl -fsSL https://porthog.pages.dev/install.sh | sh
+curl -fsSL https://porthog.dev/install.sh | sh
 ```
 
 This puts one file, `porthog`, in `~/.local/bin`. It needs a Mac with Apple
@@ -57,7 +57,7 @@ Porthog collects nothing. The command and `porthog ui` have no analytics, no
 telemetry and no update checks. Your ports, projects and commands never leave
 your Mac.
 
-The website, [porthog.pages.dev](https://porthog.pages.dev), is separate. It
+The website, [porthog.dev](https://porthog.dev), is separate. It
 counts visits and clicks on its copy buttons with [Kobbe](https://kobbe.io),
 without cookies. It cannot see your ports.
 
