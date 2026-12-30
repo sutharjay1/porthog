@@ -184,7 +184,9 @@ def check(folder, started):
 
 
 started = []
-with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+# The usual place on Windows is where installed apps keep their files.
+place = pathlib.Path.home() if SYSTEM == "Windows" else None
+with tempfile.TemporaryDirectory(dir=place, ignore_cleanup_errors=True) as folder:
     try:
         check(pathlib.Path(folder), started)
         print("Everything matches")
