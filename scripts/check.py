@@ -18,15 +18,19 @@ import urllib.request
 
 PROGRAM = str(pathlib.Path(sys.argv[1]).resolve())
 SYSTEM = platform.system()
-SUDO = ["sudo", "-n"] if subprocess.run(["sudo", "-n", "true"], capture_output=True).returncode == 0 else None
+SUDO = None
+if SYSTEM != "Windows" and subprocess.run(["sudo", "-n", "true"], capture_output=True).returncode == 0:
+    SUDO = ["sudo", "-n"]
+# The runner on Windows is an administrator already.
+SEES_ALL = SUDO or SYSTEM == "Windows"
 
 # Listens, and keeps one core busy.
 BUSY = "import socket\ns = socket.create_server(('127.0.0.1', 8902))\nwhile True: pass"
 
 
 def run(*arguments, sudo=False):
-    command = [*(SUDO if sudo else []), PROGRAM, *arguments]
-    return subprocess.run(command, capture_output=True, text=True, timeout=30)
+    command = [*(SUDO if sudo and SUDO else []), PROGRAM, *arguments]
+    return subprocess.run(command, capture_output=True, encoding="utf-8", timeout=30)
 
 
 def snapshot(sudo=False):
@@ -48,8 +52,16 @@ def wait_for(port):
     raise AssertionError(f"nothing answers on port {port}")
 
 
+def netstat():
+    """Protocol, own address, other address, state and process of each socket."""
+    rows = [line.split() for line in subprocess.check_output(["netstat", "-ano"], text=True).splitlines()]
+    return [row for row in rows if row and row[0] in ("TCP", "UDP")]
+
+
 def listening_ports():
     """Every TCP port in use, from the system's own tool."""
+    if SYSTEM == "Windows":
+        return {int(row[1].rsplit(":", 1)[1]) for row in netstat() if row[3] == "LISTENING"}
     if SYSTEM == "Linux":
         text = subprocess.check_output(["ss", "-ltnH"], text=True)
         return {int(line.split()[3].rsplit(":", 1)[1]) for line in text.splitlines()}
@@ -60,6 +72,8 @@ def listening_ports():
 
 def connections(pid):
     """The addresses a process talks to or listens on."""
+    if SYSTEM == "Windows":
+        return {end for row in netstat() if row[-1] == str(pid) for end in row[1:3]}
     if SYSTEM == "Linux":
         text = subprocess.check_output(["ss", "-tuanpH"], text=True)
         lines = [line.split() for line in text.splitlines() if f"pid={pid}," in line]
@@ -104,6 +118,12 @@ def check(folder, started):
         print("memory:", web["memory"], "and ps says", rss)
         assert abs(web["memory"] - rss) < rss * 0.1
 
+    if SYSTEM == "Windows":
+        query = f"(Get-CimInstance Win32_PerfRawData_PerfProc_Process -Filter 'IDProcess={server.pid}').WorkingSetPrivate"
+        private = int(subprocess.check_output(["powershell", "-NoProfile", "-Command", query]))
+        print("memory:", web["memory"], "and Windows says", private)
+        assert abs(web["memory"] - private) < private * 0.1
+
     spinning = on(8902, found["processes"])
     print("busy process:", spinning["cpu"], "% CPU")
     assert spinning["pid"] == busy.pid
@@ -125,8 +145,10 @@ def check(folder, started):
         if SYSTEM == "Linux":
             assert "Port 8903 belongs to another user" in other.stderr, other
             assert 8903 in snapshot()["hidden"]
+        assert on(8903, snapshot(sudo=True)["processes"])["name"] == "Python http.server"
+
+    if SEES_ALL:
         everything = snapshot(sudo=True)
-        assert on(8903, everything["processes"])["name"] == "Python http.server"
         ours = {e["port"] for p in everything["processes"] for e in p["ports"]} | set(everything["hidden"])
         theirs = listening_ports()
         print("ports:", sorted(ours), "and the system says", sorted(theirs))
@@ -152,7 +174,7 @@ def check(folder, started):
         ends |= connections(page.pid)
     print("porthog ui talks to:", sorted(ends))
     assert ends, "found no sockets at all"
-    assert all(end.startswith("127.0.0.1:") or end == "0.0.0.0:*" for end in ends)
+    assert all(end.startswith("127.0.0.1:") or end in ("0.0.0.0:*", "0.0.0.0:0") for end in ends)
     if SYSTEM == "Linux" and shutil.which("strace"):
         trace = folder / "trace"
         subprocess.run(["strace", "-f", "-e", "trace=network", "-o", trace, PROGRAM], check=True, capture_output=True)
@@ -162,7 +184,7 @@ def check(folder, started):
 
 
 started = []
-with tempfile.TemporaryDirectory() as folder:
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
     try:
         check(pathlib.Path(folder), started)
         print("Everything matches")

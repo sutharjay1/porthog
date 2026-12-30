@@ -26,9 +26,14 @@ jobs:
           - { name: linux-arm64, runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
           - { name: macos-arm64, runner: macos-15, target: aarch64-apple-darwin }
           - { name: macos-x86_64, runner: macos-15-intel, target: x86_64-apple-darwin }
+          - { name: windows-x86_64, runner: windows-2025, target: x86_64-pc-windows-msvc, ending: .exe }
+          - { name: windows-arm64, runner: windows-11-arm, target: aarch64-pc-windows-msvc, ending: .exe }
+    defaults:
+      run:
+        shell: bash
     env:
       CARGO_BUILD_TARGET: ${{ matrix.target }}
-      PROGRAM: cli/target/${{ matrix.target }}/release/porthog
+      PROGRAM: cli/target/${{ matrix.target }}/release/porthog${{ matrix.ending }}
     steps:
       - uses: actions/checkout@v7
       - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt --target "$CARGO_BUILD_TARGET"
@@ -39,13 +44,25 @@ jobs:
         if: ${{ !cancelled() }}
       - name: Build
         # Panic messages hold source paths, and the runner's say nothing useful.
-        run: RUSTFLAGS="--remap-path-prefix=$HOME=/build" cargo build --release --locked --manifest-path cli/Cargo.toml
+        # On Windows, a static runtime spares people a separate download.
+        run: >
+          RUSTFLAGS="--remap-path-prefix=${USERPROFILE:-$HOME}=/build ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}"
+          cargo build --release --locked --manifest-path cli/Cargo.toml
       - name: Try the real program
         run: python3 scripts/check.py "$PROGRAM"
       - name: Pack
         run: scripts/pack.sh "$PROGRAM" ${{ matrix.name }}
       - name: Try the installer
+        if: runner.os != 'Windows'
         run: scripts/check-install.sh
+      - name: Try the installer in Windows PowerShell
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: scripts/check-install.ps1
+      - name: Try the installer in PowerShell
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: scripts/check-install.ps1
       - name: Try other distributions
         if: runner.os == 'Linux'
         run: |
