@@ -6,7 +6,7 @@ declare global {
 
 /** Does nothing when the tracker is absent: in development, with an ad
  *  blocker, or when the visitor asks not to be tracked. */
-export function trackCopy(what: "install") {
+export function trackCopy(what: string) {
   try {
     window.kobbe?.track?.("copied", { what })
   } catch {

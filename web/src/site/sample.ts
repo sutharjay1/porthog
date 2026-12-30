@@ -66,15 +66,6 @@ const samples: Sample[] = [
     command:
       "/System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter",
   },
-  {
-    pid: 911,
-    name: "Redis",
-    ports: [6379],
-    mb: 9.4,
-    cpu: 0.2,
-    uptime: 273600,
-    command: "/opt/homebrew/opt/redis/bin/redis-server 127.0.0.1:6379",
-  },
 ]
 
 export const sample: Snapshot = {

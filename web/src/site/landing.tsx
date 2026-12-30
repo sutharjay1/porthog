@@ -1,125 +1,175 @@
+import { useEffect, useRef, useState } from "react"
+
+import {
+  Card,
+  CardDescription,
+  CardGroup,
+  CardHeader,
+  CardMedia,
+  CardTitle,
+} from "@/components/ui/card"
+import { Tabs, TabsItem } from "@/components/ui/tabs"
 import { fontWeights } from "@/lib/font-weight"
+import { useIcons } from "@/lib/icon-context"
 import { useShape } from "@/lib/shape-context"
 import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
+import { icons } from "@/ports/icons"
 import { Logo } from "@/ports/logo"
 import { PortsView } from "@/ports/ports-view"
 import { ThemeButton } from "@/ports/theme"
+import { trackCopy } from "@/site/analytics"
 import { InstallCommand } from "@/site/install-command"
 import { sample } from "@/site/sample"
 import { terminalTable } from "@/site/terminal"
 
 const commands = [
-  ["porthog", "List every port in use, largest memory first"],
-  ["porthog ui", "Open the same list in your browser"],
-  ["porthog 3000", "Show what runs on one port"],
-  ["porthog --dev", "Leave out macOS and installed apps"],
-  ["porthog --json", "Print the list for a script"],
+  { command: "porthog", meaning: "List every port", icon: icons.terminal },
+  {
+    command: "porthog ui",
+    meaning: "Open the browser view",
+    icon: icons.window,
+  },
+  { command: "porthog 3000", meaning: "Look at one port", icon: icons.port },
 ]
 
-const heading = { fontVariationSettings: fontWeights.semibold }
-const prose = cn(
-  typeClass("title"),
-  "max-w-[52ch] text-pretty text-muted-foreground"
-)
-
 export function Landing() {
-  const corners = useShape()
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-12 px-5 pt-5 pb-10 sm:gap-20 sm:px-8">
+    <div className="mx-auto flex max-w-3xl flex-col gap-8 px-5 pt-4 pb-8 sm:gap-10">
       <header className="flex items-center justify-between">
         <Logo />
         <ThemeButton />
       </header>
 
-      <main className="flex flex-col gap-16 sm:gap-24">
-        <section className="flex flex-col gap-10">
-          <div className="flex flex-col gap-5">
-            {/* Letters this large look too far apart as they are. */}
-            {/* eslint-disable ff/no-case-or-tracking -- see above */}
-            <h1
-              className="max-w-[19ch] text-[length:clamp(2.25rem,7vw,3.5rem)] leading-[1.06] tracking-[-0.025em]"
-              style={heading}
-            >
-              See which localhost port is hogging your Mac
-            </h1>
-            {/* eslint-enable ff/no-case-or-tracking */}
-            <p className={prose}>
-              Porthog lists every port in use on your Mac, with the memory and
-              CPU of the process behind it. Look in the terminal or in your
-              browser.
-            </p>
-            <InstallCommand />
-          </div>
-
-          <figure className="flex flex-col gap-3">
-            <div
-              className={cn(
-                corners.container,
-                "bg-surface-2 p-4 shadow-surface-3 sm:-mx-3 sm:p-3 sm:pt-6"
-              )}
-            >
-              <PortsView snapshot={sample} heading="h2" links={false} />
-            </div>
-            <figcaption
-              className={cn(typeClass("caption"), "text-muted-foreground")}
-            >
-              The browser view with sample data. Sort it, search it or open a
-              row.
-            </figcaption>
-          </figure>
+      <main className="flex flex-col gap-8">
+        <section className="flex flex-col gap-4">
+          <h1
+            className="text-[length:clamp(1.75rem,5vw,2.25rem)] leading-[1.15] text-balance"
+            style={{ fontVariationSettings: fontWeights.semibold }}
+          >
+            See which localhost port is hogging your Mac
+          </h1>
+          <p className={cn(typeClass("title"), "text-muted-foreground")}>
+            Every port in use, with the memory and CPU behind it.
+          </p>
+          <InstallCommand />
         </section>
+        <Preview />
+        <Commands />
+      </main>
 
-        <section className="flex flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            <h2 className={typeClass("display")} style={heading}>
-              Or stay in the terminal
-            </h2>
-            <p className={prose}>
-              One small Rust program asks macOS directly, so it needs no Node,
-              no background service and no password.
-            </p>
-          </div>
+      <footer
+        className={cn(
+          typeClass("body"),
+          "flex flex-wrap justify-between gap-x-6 gap-y-2 text-muted-foreground"
+        )}
+      >
+        <p>Read only. For Macs with Apple silicon.</p>
+        <p>
+          Made by{" "}
+          <a
+            href="https://x.com/sutharjay0"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="@sutharjay0 on X"
+            className="text-foreground underline decoration-border underline-offset-4 hover:decoration-current"
+          >
+            @sutharjay0
+          </a>{" "}
+          on X
+        </p>
+      </footer>
+    </div>
+  )
+}
+
+/** Both panels share one cell, so the page keeps its height between them. */
+function Preview() {
+  const corners = useShape()
+  const [view, setView] = useState(0)
+  const panel = (index: number) => ({
+    role: "tabpanel",
+    id: `view-panel-${index}`,
+    "aria-labelledby": `view-tab-${index}`,
+    inert: view !== index,
+    className: cn(
+      "col-start-1 row-start-1 min-w-0 p-4 sm:p-5",
+      view !== index && "invisible"
+    ),
+  })
+  return (
+    <section className={cn(corners.container, "border border-border")}>
+      <div className="border-b border-border p-2">
+        <Tabs
+          selectedIndex={view}
+          onSelect={setView}
+          idPrefix="view"
+          aria-label="Example"
+        >
+          <TabsItem index={0} label="Browser" icon={icons.window} />
+          <TabsItem index={1} label="Terminal" icon={icons.terminal} />
+        </Tabs>
+      </div>
+      <div className="grid">
+        <div {...panel(0)}>
+          <PortsView snapshot={sample} heading="h2" links={false} simple />
+        </div>
+        <div {...panel(1)}>
           <pre
             tabIndex={0}
             aria-label="What porthog prints"
-            className={cn(
-              typeClass("caption"),
-              corners.container,
-              "overflow-x-auto bg-muted p-4 font-mono sm:p-5"
-            )}
+            className={cn(typeClass("caption"), "overflow-x-auto font-mono")}
           >
-            {terminalTable(sample.processes)}
+            {`$ porthog\n${terminalTable(sample.processes)}`}
           </pre>
-          <dl
-            className={cn(
-              typeClass("body"),
-              "grid gap-x-8 gap-y-1 sm:grid-cols-[auto_1fr] sm:gap-y-2.5"
-            )}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Commands() {
+  const { check } = useIcons()
+  const [copied, setCopied] = useState<string | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  async function copy(command: string) {
+    clearTimeout(timer.current)
+    try {
+      await navigator.clipboard.writeText(command)
+    } catch {
+      return
+    }
+    setCopied(command)
+    trackCopy(command)
+    timer.current = setTimeout(() => setCopied(null), 1800)
+  }
+
+  return (
+    <section aria-label="Commands">
+      <CardGroup columns={3} border="outlined">
+        {commands.map(({ command, meaning, icon }) => (
+          <Card
+            key={command}
+            label={`Copy ${command}`}
+            onClick={() => copy(command)}
           >
-            {commands.map(([command, meaning]) => (
-              <div key={command} className="contents">
-                <dt className="font-mono">{command}</dt>
-                <dd className="text-muted-foreground max-sm:pb-2">{meaning}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
-        <section className="flex flex-col gap-2">
-          <h2 className={typeClass("display")} style={heading}>
-            Your list stays on your Mac
-          </h2>
-          <p className={prose}>
-            Porthog only reads. It cannot stop a process, it sends nothing
-            anywhere, and the browser view answers your own computer only.
-          </p>
-        </section>
-      </main>
-
-      <footer className={cn(typeClass("caption"), "text-muted-foreground")}>
-        For Macs with Apple silicon. This website counts visits with Kobbe.
-      </footer>
-    </div>
+            <CardHeader>
+              <CardMedia icon={copied === command ? check : icon} />
+              <CardTitle>
+                <span className="font-mono">{command}</span>
+              </CardTitle>
+              <CardDescription>
+                {copied === command ? "Copied" : meaning}
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        ))}
+      </CardGroup>
+      <span role="status" className="sr-only">
+        {copied ? `Copied ${copied}` : ""}
+      </span>
+    </section>
   )
 }

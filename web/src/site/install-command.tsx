@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { useIcons } from "@/lib/icon-context"
-import { nestedRadius, useShape } from "@/lib/shape-context"
+import { useShape } from "@/lib/shape-context"
 import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
 import { trackCopy } from "@/site/analytics"
@@ -37,7 +37,7 @@ export function InstallCommand() {
     <div
       className={cn(
         corners.container,
-        "flex w-full max-w-xl items-center justify-between gap-3 bg-surface-3 p-1.5 pl-4 shadow-surface-3 max-sm:flex-col max-sm:items-stretch max-sm:p-3"
+        "flex w-full items-center justify-between gap-3 border border-border p-1 pl-4 max-sm:flex-col max-sm:items-stretch max-sm:p-3"
       )}
     >
       <code
@@ -50,7 +50,6 @@ export function InstallCommand() {
         leadingIcon={status === "copied" ? icons.check : icons.copy}
         onClick={copy}
         aria-label={status === "idle" ? "Copy install command" : undefined}
-        style={{ borderRadius: nestedRadius(corners.containerRadius, 4) }}
       >
         {/* Every label sits in one cell, so the button keeps its width. */}
         <span className="grid justify-items-start">

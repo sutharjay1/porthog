@@ -1,5 +1,5 @@
-/* eslint-disable ff/no-case-or-tracking, ff/shape-radius -- a picture, not a page */
-import { EthernetPort } from "@keyline-icons/react"
+/* eslint-disable ff/no-case-or-tracking -- a picture, not a page */
+import { Pig } from "@keyline-icons/react/sharp/fill"
 import { createRoot } from "react-dom/client"
 
 import "@/globals.css"
@@ -12,7 +12,7 @@ import { sample } from "@/site/sample"
 function Icon() {
   return (
     <div className="flex size-[512px] items-center justify-center bg-hot text-white">
-      <EthernetPort size={340} strokeWidth={2} />
+      <Pig size={360} />
     </div>
   )
 }
@@ -29,8 +29,8 @@ function ShareImage() {
       >
         See which localhost port is hogging your Mac
       </h1>
-      <div className="absolute top-[322px] left-18 w-[960px] origin-top-left scale-[1.1] rounded-xl bg-surface-3 p-6 shadow-surface-5">
-        <PortsView snapshot={sample} heading="h2" links={false} />
+      <div className="absolute top-[322px] left-18 w-[960px] origin-top-left scale-[1.1] border border-border bg-surface-3 p-6">
+        <PortsView snapshot={sample} heading="h2" links={false} simple />
       </div>
     </div>
   )
