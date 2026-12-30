@@ -1,90 +1,127 @@
 import { useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { Tooltip } from "@/components/ui/tooltip"
 import { useIcons } from "@/lib/icon-context"
 import { useShape } from "@/lib/shape-context"
 import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
 import { trackCopy } from "@/site/analytics"
 
-const command = "curl -fsSL https://porthog.pages.dev/install.sh | sh"
+const command = ["curl -fsSL", "https://porthog.pages.dev/install.sh | sh"]
 
-interface CopyInstallProps {
-  label: string
-  /** Runs when the browser refuses, so the page can offer another way. */
-  onFail?: () => void
-}
+type Status = "idle" | "copied" | "failed"
 
-export function CopyInstall({ label, onFail }: CopyInstallProps) {
-  const icons = useIcons()
-  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle")
+function useCopyCommand() {
+  const [status, setStatus] = useState<Status>("idle")
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
-  const labels = { idle: label, copied: "Copied", failed: "Failed" }
 
   async function copy() {
     clearTimeout(timer.current)
+    let copied = true
     try {
-      await navigator.clipboard.writeText(command)
-      setStatus("copied")
+      await navigator.clipboard.writeText(command.join(" "))
       trackCopy("install")
     } catch {
-      onFail?.()
-      setStatus("failed")
+      copied = false
     }
+    setStatus(copied ? "copied" : "failed")
     timer.current = setTimeout(() => setStatus("idle"), 1800)
+    return copied
   }
 
+  return { status, copy }
+}
+
+function Announce({ status }: { status: Status }) {
+  return (
+    <span role="status" className="sr-only">
+      {status === "copied" && "Copied"}
+      {status === "failed" && "Copy failed"}
+    </span>
+  )
+}
+
+export function CopyInstall() {
+  const icons = useIcons()
+  const { status, copy } = useCopyCommand()
+  const faces = {
+    idle: { icon: icons.copy, label: "Copy install command" },
+    copied: { icon: icons.check, label: "Copied" },
+    failed: { icon: icons.x, label: "Copy failed" },
+  }
   return (
     <>
-      <Button
-        leadingIcon={status === "copied" ? icons.check : icons.copy}
-        onClick={copy}
-        aria-label={status === "idle" ? "Copy install command" : undefined}
-      >
-        {/* Every label sits in one cell, so the button keeps its width. */}
-        <span className="grid justify-items-start">
-          {Object.entries(labels).map(([key, text]) => (
+      <Button onClick={copy} aria-label="Copy install command">
+        {/* The faces share one cell, so the button keeps its width and each
+            one sits in the middle of it. */}
+        <span className="grid">
+          {Object.entries(faces).map(([key, { icon: Icon, label }]) => (
             <span
               key={key}
               aria-hidden={key !== status}
-              className="col-start-1 row-start-1 aria-hidden:invisible"
+              className="col-start-1 row-start-1 flex items-center justify-center gap-1.5 aria-hidden:invisible"
             >
-              {text}
+              <Icon size={16} />
+              {label}
             </span>
           ))}
         </span>
       </Button>
-      <span role="status" className="sr-only">
-        {status === "idle" ? "" : labels[status]}
-      </span>
+      <Announce status={status} />
     </>
   )
 }
 
 export function InstallCommand() {
+  const icons = useIcons()
   const corners = useShape()
   const text = useRef<HTMLElement>(null)
+  const { status, copy } = useCopyCommand()
+  const Icon = icons[status === "copied" ? "check" : "copy"]
+
+  async function copyOrSelect() {
+    // Select it when the browser refuses, so that one key press copies it.
+    if (!(await copy()) && text.current)
+      getSelection()?.selectAllChildren(text.current)
+  }
+
   return (
     <div
       className={cn(
         corners.container,
-        "flex w-full items-center justify-between gap-3 border border-border p-1 pl-4 max-sm:flex-col max-sm:items-stretch max-sm:p-3"
+        "relative flex w-fit max-w-full items-center gap-3 bg-active p-1 pl-4 max-sm:w-full max-sm:p-3"
       )}
     >
       <code
         ref={text}
-        className={cn(typeClass("body"), "font-mono break-words")}
+        className={cn(typeClass("body"), "font-mono max-sm:text-[12px]")}
       >
-        {command}
+        {command[0]}{" "}
+        {/* Moves to the next line whole, so a phone never strands "sh". */}
+        <span className="inline-block wrap-anywhere">{command[1]}</span>
       </code>
-      <CopyInstall
-        label="Copy"
-        // Select it instead, so that one key press still copies it.
-        onFail={() =>
-          text.current && getSelection()?.selectAllChildren(text.current)
-        }
-      />
+      <span className="flex max-sm:absolute max-sm:top-1 max-sm:right-1">
+        <Tooltip
+          content={
+            { idle: "Copy", copied: "Copied", failed: "Press Command C" }[
+              status
+            ]
+          }
+          forceOpen={status === "idle" ? undefined : true}
+        >
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={copyOrSelect}
+            aria-label="Copy install command"
+          >
+            <Icon />
+          </Button>
+        </Tooltip>
+      </span>
+      <Announce status={status} />
     </div>
   )
 }

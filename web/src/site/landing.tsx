@@ -77,7 +77,7 @@ function Hero() {
           Porthog is a Mac command that shows every localhost port, what runs on
           it and how much memory it takes.
         </p>
-        <CopyInstall label="Copy install command" />
+        <CopyInstall />
       </div>
       <figure className="flex flex-col gap-3">
         <div className="h-80 sm:h-96">
