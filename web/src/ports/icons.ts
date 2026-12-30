@@ -13,8 +13,8 @@ import {
   Server,
   Sun,
   Terminal,
-} from "@keyline-icons/react/sharp"
-import { Pig } from "@keyline-icons/react/sharp/fill"
+} from "@keyline-icons/react"
+import { Pig } from "@keyline-icons/react/fill"
 
 import { keyline } from "@/lib/icons-keyline"
 import type { Process } from "@/ports/types"

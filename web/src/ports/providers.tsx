@@ -6,7 +6,7 @@ import { keylineIcons } from "@/lib/icons-keyline"
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
-    <FluidProvider shape="sharp" size="default" icons={keylineIcons}>
+    <FluidProvider shape="rounded" size="default" icons={keylineIcons}>
       <TooltipProvider>{children}</TooltipProvider>
     </FluidProvider>
   )

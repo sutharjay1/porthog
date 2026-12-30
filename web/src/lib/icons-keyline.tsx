@@ -9,7 +9,7 @@ import {
   Pause, Pen, Pipette, Play, Plus, RotateCcw, Rocket, Scaling, Search,
   Settings, Shield, SkipForward, SlidersHorizontal, Square, Star, Sun, Tag,
   User, Users, X,
-} from "@keyline-icons/react/sharp";
+} from "@keyline-icons/react";
 import type { IconComponent, IconComponentProps, IconName } from "@/lib/icon-context";
 
 // Keyline draws on the same 24 grid with a 2px line. The components ask for

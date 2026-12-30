@@ -1,5 +1,5 @@
-/* eslint-disable ff/no-case-or-tracking -- a picture, not a page */
-import { Pig } from "@keyline-icons/react/sharp/fill"
+/* eslint-disable ff/no-case-or-tracking, ff/shape-radius -- a picture, not a page */
+import { Pig } from "@keyline-icons/react/fill"
 import { createRoot } from "react-dom/client"
 
 import "@/globals.css"
@@ -29,7 +29,7 @@ function ShareImage() {
       >
         See which localhost port is hogging your Mac
       </h1>
-      <div className="absolute top-[322px] left-18 w-[960px] origin-top-left scale-[1.1] border border-border bg-surface-3 p-6">
+      <div className="absolute top-[322px] left-18 w-[960px] origin-top-left scale-[1.1] rounded-xl border border-border bg-surface-3 p-6">
         <PortsView snapshot={sample} heading="h2" links={false} simple />
       </div>
     </div>
