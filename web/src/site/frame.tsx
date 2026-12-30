@@ -38,7 +38,7 @@ export function Frame({ current, children }: FrameProps) {
           >
             @sutharjay0
           </SiteLink>
-          <GitHubLink />
+          <GitHubLink logo={<GitHubLogo size={16} />} />
         </nav>
         <p
           className={cn(
@@ -89,7 +89,7 @@ function ChangelogLink({ current }: PageLinkProps) {
 interface SiteLinkProps {
   href: string
   label: string
-  logo: ReactNode
+  logo?: ReactNode
   children: string
 }
 
@@ -113,12 +113,12 @@ function SiteLink({ href, label, logo, children }: SiteLinkProps) {
   )
 }
 
-function GitHubLink() {
+function GitHubLink({ logo }: { logo?: ReactNode }) {
   return (
     <SiteLink
       href="https://github.com/sutharjay1/porthog"
       label="Porthog on GitHub"
-      logo={<GitHubLogo size={16} />}
+      logo={logo}
     >
       GitHub
     </SiteLink>
