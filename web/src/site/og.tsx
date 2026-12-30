@@ -1,12 +1,12 @@
-/* eslint-disable ff/no-case-or-tracking, ff/shape-radius -- a picture, not a page */
+/* eslint-disable ff/no-case-or-tracking -- a picture, not a page */
 import { Pig } from "@keyline-icons/react/fill"
 import { createRoot } from "react-dom/client"
 
 import "@/globals.css"
 import { fontWeights } from "@/lib/font-weight"
 import { Logo } from "@/ports/logo"
-import { PortsView } from "@/ports/ports-view"
 import { Providers } from "@/ports/providers"
+import { PortBlocks } from "@/site/port-blocks"
 import { sample } from "@/site/sample"
 
 function Icon() {
@@ -24,13 +24,13 @@ function ShareImage() {
         <Logo />
       </div>
       <h1
-        className="absolute top-32 left-18 max-w-[20ch] text-[68px] leading-[1.06] tracking-[-0.025em]"
+        className="absolute top-52 left-18 max-w-[10ch] text-[84px] leading-[1.04] tracking-[-0.03em]"
         style={{ fontVariationSettings: fontWeights.semibold }}
       >
-        See which localhost port is hogging your Mac
+        Find the dev server hogging your Mac
       </h1>
-      <div className="absolute top-[322px] left-18 w-[960px] origin-top-left scale-[1.1] rounded-xl border border-border bg-surface-3 p-6">
-        <PortsView snapshot={sample} heading="h2" links={false} simple />
+      <div className="absolute inset-y-16 right-16 w-[540px]">
+        <PortBlocks processes={sample.processes} />
       </div>
     </div>
   )
