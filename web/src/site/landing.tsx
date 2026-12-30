@@ -38,8 +38,8 @@ export function Landing() {
 
       <footer
         className={cn(
-          typeClass("body"),
-          "flex flex-wrap justify-between gap-x-6 gap-y-2 text-muted-foreground"
+          typeClass("subtitle"),
+          "flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-muted-foreground"
         )}
       >
         <p>For Macs with Apple silicon</p>
@@ -48,9 +48,9 @@ export function Landing() {
           target="_blank"
           rel="noreferrer"
           aria-label="@sutharjay0 on X"
-          className="relative flex items-center gap-1.5 after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-foreground"
+          className="relative flex items-center gap-2 text-foreground underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-3 hover:underline"
         >
-          <XLogo size={13} />
+          <XLogo size={16} />
           @sutharjay0
         </a>
       </footer>
