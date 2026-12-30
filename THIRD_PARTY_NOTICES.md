@@ -12,7 +12,7 @@ Storybook logos are under the MIT license of their projects.
 
 All logos and product names are trademarks of their owners. They only show
 which program uses a port. Their owners do not endorse Porthog. The icons of
-installed apps are read from your own Mac and are not part of Porthog.
+installed apps are read from your own computer and are not part of Porthog.
 
 ## Fluid Functionalism
 
