@@ -8,6 +8,7 @@ import pathlib
 import platform
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -36,6 +37,15 @@ def snapshot(sudo=False):
 
 def on(port, processes):
     return next(p for p in processes if any(e["port"] == port for e in p["ports"]))
+
+
+def wait_for(port):
+    for _ in range(100):
+        try:
+            return socket.create_connection(("127.0.0.1", port), timeout=1).close()
+        except OSError:
+            time.sleep(0.2)
+    raise AssertionError(f"nothing answers on port {port}")
 
 
 def listening_ports():
@@ -69,7 +79,9 @@ def check(folder, started):
 
     server = start(sys.executable, "-m", "http.server", "8901")
     busy = start(sys.executable, "-c", BUSY)
-    time.sleep(2)
+    wait_for(8901)
+    wait_for(8902)
+    time.sleep(1.5)
 
     found = snapshot()
     assert found["system"] == {"Darwin": "macos"}.get(SYSTEM, SYSTEM.lower())
@@ -83,7 +95,7 @@ def check(folder, started):
     assert web["command"].endswith("-m http.server 8901")
     assert web["group"] == "dev"
     assert web["ports"][0]["open"] is True
-    assert 1 <= web["uptime"] <= 15, web["uptime"]
+    assert 1 <= web["uptime"] <= 30, web["uptime"]
     if SYSTEM == "Linux":
         rss = int(subprocess.check_output(["ps", "-o", "rss=", "-p", str(server.pid)])) * 1024
         print("memory:", web["memory"], "and ps says", rss)
@@ -104,7 +116,7 @@ def check(folder, started):
 
     if SUDO:
         start(*SUDO, sys.executable, "-m", "http.server", "8903", "--bind", "127.0.0.1")
-        time.sleep(1.5)
+        wait_for(8903)
         other = run("8903")
         assert other.returncode == 1, other
         if SYSTEM == "Linux":
@@ -118,7 +130,7 @@ def check(folder, started):
         assert ours == theirs
 
     page = start(PROGRAM, "ui", "--no-open", "--port", "7699")
-    time.sleep(1)
+    wait_for(7699)
     get = lambda path, **headers: urllib.request.urlopen(
         urllib.request.Request("http://127.0.0.1:7699" + path, headers=headers), timeout=10
     ).read()
