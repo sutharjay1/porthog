@@ -36,12 +36,12 @@ const samples: Sample[] = [
   },
   {
     pid: 902,
-    name: "PostgreSQL",
-    ports: [5432],
+    name: "Redis",
+    ports: [6379],
     mb: 186,
     cpu: 0.4,
     uptime: 273600,
-    command: "/opt/homebrew/opt/postgresql@18/bin/postgres",
+    command: "/opt/homebrew/opt/redis/bin/redis-server 127.0.0.1:6379",
   },
   {
     pid: 41020,
