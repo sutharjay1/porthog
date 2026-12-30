@@ -34,9 +34,18 @@ silicon. To remove it, delete that file.
 A process that listens on several ports takes one row, so its memory counts
 once. CPU is a share of one core, so a busy process can pass 100%.
 
+The browser view shows the icon of each app and the logo of each tool. Click a
+row for its folder, its full command and who can reach the port.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/ui-dark.png">
+  <img src="docs/ui-light.png" alt="The browser view with example data. The row of port 3000 is open and shows its folder and command">
+</picture>
+
 ## What it can see
 
 Porthog only reads. It cannot stop a process and it sends nothing anywhere.
+The website counts visits with [Kobbe](https://kobbe.io), without cookies.
 The browser view answers your own computer only, on port 7678 or on a free
 port when that one is taken.
 
@@ -50,6 +59,7 @@ You need Rust 1.88 or later and Node.js 22 or later.
 ```
 cli/       the command, in Rust. cli/ui holds the built browser view
 web/       the website and the source of the browser view
+docs/      the pictures in this file
 brand/     the logo files. brand/build.sh draws the icons from them
 scripts/   build and deploy
 ```
@@ -70,8 +80,16 @@ cd web && npm install
 The command reads the kernel through `libproc` and `sysctl`, so it starts no
 other program. It holds the browser view inside itself.
 
-The website uses [Keyline icons](https://keylineicons.com) and
-[Fluid Functionalism](https://www.fluidfunctionalism.com) components, with
-Inter and Geist Mono under the SIL Open Font License.
+Found a bug or a tool without its logo?
+[Open an issue](https://github.com/sutharjay1/porthog/issues). Logos are in
+`web/src/ports/brands.ts`.
+
+## License
+
+[MIT](LICENSE). The website and the browser view use
+[Keyline icons](https://keylineicons.com),
+[Fluid Functionalism](https://www.fluidfunctionalism.com) components and logos
+from [Simple Icons](https://simpleicons.org). Their licenses are in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 [@sutharjay0 on X](https://x.com/sutharjay0)
