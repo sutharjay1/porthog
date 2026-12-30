@@ -42,7 +42,13 @@ function Announce({ status }: { status: Status }) {
   )
 }
 
-function CopyLabel({ status, idle }: { status: Status; idle: string }) {
+interface CopyLabelProps {
+  status: Status
+  idle: string
+  iconSize?: number
+}
+
+function CopyLabel({ status, idle, iconSize = 16 }: CopyLabelProps) {
   const icons = useIcons()
   const faces = {
     idle: { icon: icons.copy, label: idle },
@@ -59,7 +65,7 @@ function CopyLabel({ status, idle }: { status: Status; idle: string }) {
           aria-hidden={key !== status}
           className="col-start-1 row-start-1 flex items-center justify-center gap-1.5 aria-hidden:invisible"
         >
-          <Icon size={16} />
+          <Icon size={iconSize} />
           {label}
         </span>
       ))}
@@ -94,27 +100,28 @@ export function InstallCommand() {
     <div
       className={cn(
         corners.container,
-        "flex w-full items-center justify-between gap-3 bg-active p-1 pl-4 max-sm:flex-col max-sm:items-stretch max-sm:p-1"
+        "relative flex w-full items-center justify-between gap-3 bg-active p-2 pl-4 max-sm:px-3 max-sm:py-4"
       )}
     >
       <code
         ref={text}
-        className={cn(
-          typeClass("body"),
-          "font-mono max-sm:px-3 max-sm:pt-2 max-sm:text-[12px]"
-        )}
+        className={cn(typeClass("body"), "font-mono max-sm:text-[12px]")}
       >
         {command[0]}{" "}
         {/* Moves to the next line whole, so a phone never strands "sh". */}
         <span className="inline-block wrap-anywhere">{command[1]}</span>
       </code>
-      <Button
-        variant="secondary"
-        onClick={copyOrSelect}
-        aria-label="Copy install command"
-      >
-        <CopyLabel status={status} idle="Copy" />
-      </Button>
+      {/* On a phone it sits beside the short first line. */}
+      <span className="flex max-sm:absolute max-sm:top-2 max-sm:right-2">
+        <Button
+          variant="secondary"
+          size="compact"
+          onClick={copyOrSelect}
+          aria-label="Copy install command"
+        >
+          <CopyLabel status={status} idle="Copy" iconSize={14} />
+        </Button>
+      </span>
       <Announce status={status} />
     </div>
   )
