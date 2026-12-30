@@ -1,0 +1,10 @@
+target/
+node_modules/
+dist/
+.wrangler/
+.DS_Store
+*.log
+*.tsbuildinfo
+.env*
+web/public/download/
+dist-server/
