@@ -25,6 +25,8 @@ export default defineConfig({
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
+  // Not "assets": some browsers may still hold broken copies from that path.
+  build: { assetsDir: "static" },
   // The prerender step runs the page in Node, where these need bundling.
   ssr: { noExternal: true },
 })
