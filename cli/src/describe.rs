@@ -9,7 +9,7 @@ use serde::Serialize;
 pub enum Group {
     /// Something you started to work on, such as a dev server or a database.
     Dev,
-    /// Part of macOS or an installed app.
+    /// Part of the system or an installed app.
     App,
 }
 
@@ -47,12 +47,15 @@ const TOOLS: &[(&str, &str)] = &[
     ("mysqld", "MySQL"),
     ("mongod", "MongoDB"),
     ("redis-server", "Redis"),
+    ("mariadbd", "MariaDB"),
+    ("nginx", "nginx"),
     ("ollama", "Ollama"),
     ("porthog", "Porthog"),
 ];
 
 pub fn name(program: &str, arguments: &[String]) -> String {
-    if group(program) == Group::App
+    if cfg!(target_os = "macos")
+        && group(program) == Group::App
         && let Some(app) = app_name(program)
     {
         return app;
@@ -93,6 +96,40 @@ fn words(argument: &str) -> impl Iterator<Item = &str> {
     package.into_iter().chain([stem])
 }
 
+#[cfg(target_os = "linux")]
+pub fn group(program: &str) -> Group {
+    // Distributions put databases and web servers among the system's own
+    // programs, and runtimes sometimes sit in /opt.
+    let file = file_name(program);
+    if name(program, &[]) != file || TOOLS.iter().any(|(word, _)| *word == file) {
+        return Group::Dev;
+    }
+    let system = [
+        "/usr/sbin/",
+        "/sbin/",
+        "/usr/lib/systemd/",
+        "/lib/systemd/",
+        "/usr/libexec/",
+    ];
+    let installed = [
+        "/opt/",
+        "/snap/",
+        "/usr/share/",
+        "/app/",
+        "/var/lib/flatpak/",
+    ];
+    if system
+        .iter()
+        .chain(&installed)
+        .any(|start| program.starts_with(start))
+    {
+        Group::App
+    } else {
+        Group::Dev
+    }
+}
+
+#[cfg(target_os = "macos")]
 pub fn group(program: &str) -> Group {
     // Python from Homebrew and python.org is packed as an app.
     if program.contains("/Python.framework/") {
@@ -195,6 +232,34 @@ mod tests {
     }
 
     #[test]
+    #[cfg(target_os = "linux")]
+    fn tells_apps_from_dev_servers() {
+        for app in [
+            "/usr/sbin/cupsd",
+            "/usr/lib/systemd/systemd-resolved",
+            "/opt/google/chrome/chrome",
+            "/usr/share/code/code",
+            "/snap/spotify/80/usr/share/spotify/spotify",
+        ] {
+            assert_eq!(group(app), Group::App, "{app}");
+        }
+        for dev in [
+            "/usr/bin/node",
+            "/opt/node/bin/node",
+            "/opt/venv/bin/python3.14",
+            "/usr/lib/postgresql/18/bin/postgres",
+            "/usr/sbin/mysqld",
+            "/usr/sbin/nginx",
+            "/home/a/api/target/debug/api",
+        ] {
+            assert_eq!(group(dev), Group::Dev, "{dev}");
+        }
+        assert_eq!(named("/usr/sbin/cupsd", &["cupsd"]), "cupsd");
+        assert_eq!(named("/usr/sbin/mysqld", &["mysqld"]), "MySQL");
+    }
+
+    #[test]
+    #[cfg(target_os = "macos")]
     fn tells_apps_from_dev_servers() {
         let flow = "/Applications/Wispr Flow.app/Contents/MacOS/Wispr Flow";
         assert_eq!(group(flow), Group::App);

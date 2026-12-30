@@ -49,7 +49,11 @@ pub struct Process {
 pub struct Snapshot {
     pub cores: usize,
     pub total_memory: u64,
+    /// `macos` or `linux`.
+    pub system: &'static str,
     pub processes: Vec<Process>,
+    /// Ports in use by processes that only an administrator can see.
+    pub hidden: Vec<u16>,
 }
 
 /// Keeps the last CPU reading of each process, so that a second snapshot
@@ -61,11 +65,10 @@ pub struct Scanner {
 
 impl Scanner {
     pub fn snapshot(&mut self) -> Snapshot {
-        let listening: Vec<_> = system::pids()
-            .into_iter()
-            .map(|pid| (pid, system::listeners(pid)))
-            .filter(|(_, listeners)| !listeners.is_empty())
-            .collect();
+        let system::Listening {
+            processes: listening,
+            hidden,
+        } = system::listening();
 
         let stale = !matches!(&self.last, Some((at, _)) if at.elapsed() < LONGEST);
         if stale {
@@ -80,7 +83,9 @@ impl Scanner {
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |time| time.as_secs());
-        let home = std::env::var("HOME").unwrap_or_default();
+        let home = std::env::home_dir()
+            .map(|home| home.to_string_lossy().into_owned())
+            .unwrap_or_default();
 
         let mut after = HashMap::new();
         let mut processes = Vec::new();
@@ -120,7 +125,9 @@ impl Scanner {
         Snapshot {
             cores: std::thread::available_parallelism().map_or(1, |cores| cores.get()),
             total_memory: system::total_memory(),
+            system: std::env::consts::OS,
             processes,
+            hidden,
         }
     }
 }
