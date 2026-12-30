@@ -6,6 +6,7 @@ import { useShape } from "@/lib/shape-context"
 import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
 import { trackCopy } from "@/site/analytics"
+import { SweepButton, type Face } from "@/site/sweep-button"
 
 const command = ["curl -fsSL", "https://porthog.dev/install.sh | sh"]
 
@@ -42,6 +43,15 @@ function Announce({ status }: { status: Status }) {
   )
 }
 
+function useFaces(idle: string): Record<Status, Face> {
+  const icons = useIcons()
+  return {
+    idle: { icon: icons.copy, label: idle },
+    copied: { icon: icons.check, label: "Copied" },
+    failed: { icon: icons.x, label: "Failed" },
+  }
+}
+
 interface CopyLabelProps {
   status: Status
   idle: string
@@ -49,12 +59,7 @@ interface CopyLabelProps {
 }
 
 function CopyLabel({ status, idle, iconSize = 16 }: CopyLabelProps) {
-  const icons = useIcons()
-  const faces = {
-    idle: { icon: icons.copy, label: idle },
-    copied: { icon: icons.check, label: "Copied" },
-    failed: { icon: icons.x, label: "Failed" },
-  }
+  const faces = useFaces(idle)
   return (
     // The faces share one cell, so the button keeps its width and each one
     // sits in the middle of it.
@@ -77,9 +82,14 @@ export function CopyInstall() {
   const { status, copy } = useCopyCommand()
   return (
     <>
-      <Button onClick={copy} aria-label="Copy install command">
-        <CopyLabel status={status} idle="Copy install command" />
-      </Button>
+      <SweepButton
+        faces={useFaces("Copy install command")}
+        face={status}
+        // A phone has no hover, so there the copy itself stretches the tile.
+        swept={status !== "idle"}
+        onClick={copy}
+        aria-label="Copy install command"
+      />
       <Announce status={status} />
     </>
   )

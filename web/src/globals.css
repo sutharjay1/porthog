@@ -33,6 +33,21 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Inside a button that is hovered, or held with data-swept. A tap leaves a
+   hover behind on a phone, and less motion means no sweep at all. */
+@custom-variant swept {
+  @media (prefers-reduced-motion: no-preference) {
+    .group[data-swept] & {
+      @slot;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .group:hover & {
+        @slot;
+      }
+    }
+  }
+}
+
 @theme inline {
   --color-hot: var(--hot);
   --color-surface-1: var(--surface-1);
