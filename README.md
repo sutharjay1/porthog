@@ -67,3 +67,5 @@ other program. It holds the browser view inside itself.
 The website uses [Keyline icons](https://keylineicons.com) and
 [Fluid Functionalism](https://www.fluidfunctionalism.com) components, with
 Inter and Geist Mono under the SIL Open Font License.
+
+Made by [@sutharjay0](https://x.com/sutharjay0).
