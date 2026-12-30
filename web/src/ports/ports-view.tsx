@@ -51,7 +51,7 @@ interface PortsViewProps {
   heading: "h1" | "h2"
   /** Off for sample data, where the ports lead nowhere. */
   links?: boolean
-  /** Leaves out the groups, the search field and the lesser columns. */
+  /** The list alone, without the headline, controls and lesser columns. */
   simple?: boolean
 }
 
@@ -117,24 +117,26 @@ export function PortsView({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <Heading
-          className={cn(typeClass("display"), "tabular-nums")}
-          style={{ fontVariationSettings: fontWeights.semibold }}
-        >
-          {hottest
-            ? `Port ${hottest.ports[0].port} uses the most ${measure === "cpu" ? "CPU" : "memory"}`
-            : "Localhost ports"}
-        </Heading>
-        <p
-          className={cn(
-            typeClass("subtitle"),
-            "text-muted-foreground tabular-nums"
-          )}
-        >
-          {hottest ? describe(hottest, measure) : "No process to measure"}
-        </p>
-      </div>
+      {!simple && (
+        <div className="flex flex-col gap-1">
+          <Heading
+            className={cn(typeClass("display"), "tabular-nums")}
+            style={{ fontVariationSettings: fontWeights.semibold }}
+          >
+            {hottest
+              ? `Port ${hottest.ports[0].port} uses the most ${measure === "cpu" ? "CPU" : "memory"}`
+              : "Localhost ports"}
+          </Heading>
+          <p
+            className={cn(
+              typeClass("subtitle"),
+              "text-muted-foreground tabular-nums"
+            )}
+          >
+            {hottest ? describe(hottest, measure) : "No process to measure"}
+          </p>
+        </div>
+      )}
 
       <div className="flex flex-col gap-3">
         {!simple && (
@@ -390,14 +392,13 @@ function ProcessRow({
           <span className="text-foreground">{formatCpu(process.cpu)}</span>
         </TableCell>
         {!simple && (
-          <>
-            {" "}
-            <TableCell className="whitespace-nowrap max-sm:hidden">
-              {formatUptime(process.uptime)}
-            </TableCell>
-            <TableCell className="max-md:hidden">{process.pid}</TableCell>
-          </>
-        )}{" "}
+          <TableCell className="whitespace-nowrap max-sm:hidden">
+            {formatUptime(process.uptime)}
+          </TableCell>
+        )}
+        {!simple && (
+          <TableCell className="max-md:hidden">{process.pid}</TableCell>
+        )}
         <TableCell>
           <span className="-my-2 flex">
             <Tooltip content={label}>
