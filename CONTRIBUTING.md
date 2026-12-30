@@ -20,6 +20,8 @@ not be merged.
 
 ## Before you open a pull request
 
+Before you change what people see, read [DESIGN.md](DESIGN.md).
+
 Run `cargo test --manifest-path cli/Cargo.toml`, and `npx tsc --noEmit` and
 `npx eslint .` in `web`. After a change to the browser view, run
 `npm run build:ui` in `web` and commit `cli/ui`.
