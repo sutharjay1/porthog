@@ -8,6 +8,7 @@ use std::thread;
 use std::time::Duration;
 
 use crate::scan::Scanner;
+use crate::{icon, system};
 
 const TIMEOUT: Duration = Duration::from_secs(5);
 /// More than any browser sends in its headers.
@@ -132,11 +133,21 @@ fn answer(stream: TcpStream, port: u16, scanner: &Mutex<Scanner>) -> io::Result<
             let body = serde_json::to_vec(&snapshot)?;
             send(&stream, "200 OK", "application/json", &body)
         }
+        _ if path.starts_with("/api/icon/") => match app_icon(path) {
+            Some(body) => send(&stream, "200 OK", "image/png", &body),
+            None => send(&stream, "404 Not Found", text, b"Not found"),
+        },
         _ => match FILES.iter().find(|(name, ..)| *name == path) {
             Some((_, kind, body)) => send(&stream, "200 OK", kind, body),
             None => send(&stream, "404 Not Found", text, b"Not found"),
         },
     }
+}
+
+/// Takes a process and not a path, so a request cannot pick a file to read.
+fn app_icon(path: &str) -> Option<Vec<u8>> {
+    let pid = path.strip_prefix("/api/icon/")?.parse().ok()?;
+    icon::png(&icon::file(&system::program(pid)?)?)
 }
 
 /// A website can point its own domain at 127.0.0.1 and read local servers
@@ -195,6 +206,16 @@ mod tests {
         }
         assert!(ask(port, "POST", "/api/ports", &local).starts_with("HTTP/1.1 405"));
         assert!(ask(port, "GET", "/../Cargo.toml", &local).starts_with("HTTP/1.1 404"));
+        for pid in [
+            "",
+            "0",
+            "x",
+            "../../etc/hosts",
+            &std::process::id().to_string(),
+        ] {
+            let text = ask(port, "GET", &format!("/api/icon/{pid}"), &local);
+            assert!(text.starts_with("HTTP/1.1 404"), "{pid}: {text}");
+        }
         assert!(ask(port, "GET", "/?a=b", &local).starts_with("HTTP/1.1 200"));
     }
 

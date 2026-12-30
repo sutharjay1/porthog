@@ -216,6 +216,7 @@ mod tests {
             project: Some(project.into()),
             folder: None,
             command: "next dev".into(),
+            icon: None,
             cpu: 9.5,
             memory: 636 * 1024 * 1024,
             uptime: 400,

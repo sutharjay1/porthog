@@ -7,6 +7,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use serde::Serialize;
 
 use crate::describe::{self, Group};
+use crate::icon;
 use crate::system;
 
 /// CPU use is a rate, so it needs two readings with some time between them.
@@ -32,6 +33,8 @@ pub struct Process {
     pub project: Option<String>,
     pub folder: Option<String>,
     pub command: String,
+    /// The icon file of an installed app.
+    pub icon: Option<String>,
     /// Percent of one core, so a busy process can pass 100.
     pub cpu: f64,
     /// Bytes.
@@ -98,6 +101,7 @@ impl Scanner {
                     .as_deref()
                     .and_then(|folder| describe::project(folder, &home)),
                 folder,
+                icon: icon::file(&program),
                 command: if arguments.is_empty() {
                     program
                 } else {

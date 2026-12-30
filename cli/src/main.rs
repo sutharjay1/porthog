@@ -3,6 +3,7 @@ compile_error!("Porthog reads macOS process data and does not run on other syste
 
 mod arguments;
 mod describe;
+mod icon;
 mod print;
 mod scan;
 mod server;
