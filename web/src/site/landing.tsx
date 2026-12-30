@@ -27,7 +27,10 @@ export function Landing() {
     <div className="mx-auto flex max-w-4xl flex-col px-5 pt-4 pb-8">
       <header className="flex items-center justify-between">
         <Logo />
-        <ThemeButton />
+        <div className="flex items-center gap-4">
+          <GitHubLink />
+          <ThemeButton />
+        </div>
       </header>
 
       <main className="flex flex-col gap-16 pt-10 pb-16 sm:gap-24 sm:pt-16 sm:pb-24">
@@ -39,20 +42,14 @@ export function Landing() {
       <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <Logo />
         <nav aria-label="Porthog elsewhere" className="flex items-center gap-6">
-          <FooterLink
+          <SiteLink
             href="https://x.com/sutharjay0"
             label="@sutharjay0 on X"
             logo={<XLogo size={16} />}
           >
             @sutharjay0
-          </FooterLink>
-          <FooterLink
-            href="https://github.com/sutharjay1/porthog"
-            label="Porthog on GitHub"
-            logo={<GitHubLogo size={16} />}
-          >
-            GitHub
-          </FooterLink>
+          </SiteLink>
+          <GitHubLink />
         </nav>
         <p
           className={cn(
@@ -68,14 +65,14 @@ export function Landing() {
   )
 }
 
-interface FooterLinkProps {
+interface SiteLinkProps {
   href: string
   label: string
   logo: ReactNode
   children: string
 }
 
-function FooterLink({ href, label, logo, children }: FooterLinkProps) {
+function SiteLink({ href, label, logo, children }: SiteLinkProps) {
   return (
     <a
       href={href}
@@ -92,6 +89,18 @@ function FooterLink({ href, label, logo, children }: FooterLinkProps) {
         {children}
       </span>
     </a>
+  )
+}
+
+function GitHubLink() {
+  return (
+    <SiteLink
+      href="https://github.com/sutharjay1/porthog"
+      label="Porthog on GitHub"
+      logo={<GitHubLogo size={16} />}
+    >
+      GitHub
+    </SiteLink>
   )
 }
 
