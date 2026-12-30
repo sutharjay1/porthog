@@ -3,7 +3,6 @@ import type { ReactNode } from "react"
 import { fontWeights } from "@/lib/font-weight"
 import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
-import { InstallCommand } from "@/site/copy-install"
 import { Frame } from "@/site/frame"
 import { releases, type Block, type Release } from "@/site/releases"
 
@@ -16,26 +15,16 @@ const day = new Intl.DateTimeFormat("en-US", {
 export function Changelog() {
   return (
     <Frame current="changelog">
-      <section className="flex flex-col items-center gap-8 text-center">
-        <div className="flex flex-col gap-3">
-          <h1
-            className="text-[length:clamp(2.25rem,6vw,3.25rem)] leading-[1.06]"
-            style={{ fontVariationSettings: fontWeights.semibold }}
-          >
-            Changelog
-          </h1>
-          <p className={cn(typeClass("title"), "text-muted-foreground")}>
-            New in Porthog, newest first.
-          </p>
-        </div>
-        <div className="flex w-full max-w-xl flex-col gap-3">
-          <div className="text-left">
-            <InstallCommand />
-          </div>
-          <p className={cn(typeClass("body"), "text-muted-foreground")}>
-            Already have Porthog? Run this again to update it.
-          </p>
-        </div>
+      <section className="flex flex-col gap-3 text-center">
+        <h1
+          className="text-[length:clamp(2.25rem,6vw,3.25rem)] leading-[1.06]"
+          style={{ fontVariationSettings: fontWeights.semibold }}
+        >
+          Changelog
+        </h1>
+        <p className={cn(typeClass("title"), "text-muted-foreground")}>
+          New in Porthog, newest first.
+        </p>
       </section>
       <div className="flex flex-col gap-12 sm:gap-20">
         {releases.map((release) => (
