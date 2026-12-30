@@ -1,0 +1,43 @@
+{
+  "name": "porthog-web",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "dev:ui": "vite --config vite.ui.config.ts",
+    "build": "vite build && vite build --ssr src/site/server.tsx --outDir dist-server && node scripts/prerender.mjs",
+    "build:ui": "vite build --config vite.ui.config.ts",
+    "lint": "eslint .",
+    "format": "prettier --write \"src/{ports,site,ui}/**/*.{ts,tsx}\" \"src/*.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "@keyline-icons/react": "^4.2.0",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "lucide-react": "^1.97.0",
+    "motion": "^15.0.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "outtrue": "^1.1.1",
+    "prettier": "^3.10.3",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "shadcn": "^4.24.1",
+    "tailwindcss": "^4",
+    "tw-animate-css": "^1.5.0",
+    "typescript": "^5",
+    "typescript-eslint": "^8.79.0",
+    "vite": "^8.4.6",
+    "wrangler": "^4.177.0"
+  }
+}
