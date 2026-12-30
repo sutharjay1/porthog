@@ -1,0 +1,30 @@
+/** What `/api/ports` and `porthog --json` answer with. */
+export interface Snapshot {
+  cores: number
+  /** Bytes. */
+  totalMemory: number
+  processes: Process[]
+}
+
+export interface Process {
+  pid: number
+  name: string
+  group: "dev" | "app"
+  project: string | null
+  folder: string | null
+  command: string
+  /** Percent of one core, so a busy process can pass 100. */
+  cpu: number
+  /** Bytes. */
+  memory: number
+  /** Seconds. */
+  uptime: number
+  ports: Port[]
+}
+
+export interface Port {
+  port: number
+  addresses: string[]
+  /** Other devices on the network can try to connect. */
+  open: boolean
+}
