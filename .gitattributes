@@ -1,0 +1,2 @@
+# Git on Windows would change the line ends of files that Porthog embeds.
+* text=auto eol=lf
