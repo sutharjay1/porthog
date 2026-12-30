@@ -4,7 +4,7 @@
 
 The `porthog` command and `porthog ui` collect nothing, now or later. That
 means no analytics, no telemetry, no crash reports and no update checks. What
-runs on someone's ports stays on their Mac.
+runs on someone's ports stays on their system.
 
 - The command opens no connection to another computer.
 - The browser view loads everything, fonts and icons included, from the command
@@ -14,13 +14,27 @@ runs on someone's ports stays on their Mac.
   `web/src/ui`.
 
 The test `browser_view_only_asks_the_command` in `cli/src/server.rs` checks the
-built browser view. A change that breaks this rule will not be merged.
+built browser view. `scripts/check.py` runs the finished program on every system
+and fails when it talks to another computer. A change that breaks this rule will
+not be merged.
 
 ## Before you open a pull request
 
 Run `cargo test --manifest-path cli/Cargo.toml`, and `npx tsc --noEmit` and
 `npx eslint .` in `web`. After a change to the browser view, run
 `npm run build:ui` in `web` and commit `cli/ui`.
+
+GitHub then builds the change on every system Porthog supports, tries it against
+real servers with `scripts/check.py`, and runs the installer.
+
+What a system does differently is in `cli/src/system`, one file each. The tests
+in `mod.rs` there run on all of them.
+
+## Release
+
+Raise the version in `cli/Cargo.toml` and add it to the changelog. After the
+merge, push a tag such as `v0.2.0`. GitHub builds the downloads. Then
+`scripts/deploy.sh` puts them on the website.
 
 ## Changelog
 

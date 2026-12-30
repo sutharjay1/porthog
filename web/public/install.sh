@@ -11,17 +11,28 @@ main() {
   site="${PORTHOG_SITE:-https://porthog.dev}"
   dir="${PORTHOG_DIR:-$HOME/.local/bin}"
 
+  case "$(uname -s)" in
+    Darwin) system=macos ;;
+    Linux) system=linux ;;
+    *) fail "Porthog runs on macOS and Linux." ;;
+  esac
+  case "$(uname -m)" in
+    arm64 | aarch64) processor=arm64 ;;
+    x86_64 | amd64) processor=x86_64 ;;
+    *) fail "Porthog has no download for the $(uname -m) processor." ;;
+  esac
   # A shell under Rosetta calls the machine x86_64, so ask the hardware.
-  if [ "$(uname -s)" != Darwin ] || [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" != 1 ]; then
-    fail "Porthog runs on Macs with Apple silicon only."
+  if [ $system = macos ] && [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then
+    processor=arm64
   fi
 
   temp="$(mktemp -d)"
   trap 'rm -rf "$temp"' EXIT
-  file=porthog-macos-arm64.tar.gz
+  file="porthog-$system-$processor.tar.gz"
   curl -fsSL "$site/download/$file" -o "$temp/$file" || fail "Could not download Porthog."
   curl -fsSL "$site/download/$file.sha256" -o "$temp/$file.sha256" || fail "Could not download the checksum."
-  (cd "$temp" && shasum -a 256 -c "$file.sha256" >/dev/null 2>&1) ||
+  if command -v sha256sum >/dev/null; then check=sha256sum; else check="shasum -a 256"; fi
+  (cd "$temp" && $check -c "$file.sha256" >/dev/null 2>&1) ||
     fail "The download is damaged. Run the command again."
 
   tar -xzf "$temp/$file" -C "$temp" porthog
@@ -34,7 +45,12 @@ main() {
     *":$dir:"*) echo "Run porthog to see your ports, or porthog ui for the browser view." ;;
     *)
       echo "Your shell does not look in $dir yet. Run this once and open a new terminal:"
-      echo "  echo 'export PATH=\"$dir:\$PATH\"' >> ~/.zshrc"
+      case "${SHELL:-}" in
+        */fish) echo "  fish_add_path $dir" ;;
+        */zsh) echo "  echo 'export PATH=\"$dir:\$PATH\"' >> ~/.zshrc" ;;
+        */bash) echo "  echo 'export PATH=\"$dir:\$PATH\"' >> ~/.bashrc" ;;
+        *) echo "  echo 'export PATH=\"$dir:\$PATH\"' >> ~/.profile" ;;
+      esac
       ;;
   esac
 }

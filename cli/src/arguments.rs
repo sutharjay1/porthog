@@ -14,7 +14,7 @@ Usage
 
 Options for the list
   --sort <column>       memory, cpu or port
-  --dev                 Leave out macOS and installed apps
+  --dev                 Leave out the system and installed apps
   --json                Print JSON
 
 Options for ui

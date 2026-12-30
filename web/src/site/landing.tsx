@@ -38,7 +38,7 @@ function Hero() {
           className="text-[length:clamp(2.25rem,6vw,3.25rem)] leading-[1.06] text-balance"
           style={{ fontVariationSettings: fontWeights.semibold }}
         >
-          Find the dev server hogging your Mac
+          Find the dev server hogging your system
         </h1>
         <p
           className={cn(
@@ -46,8 +46,8 @@ function Hero() {
             "max-w-[40ch] text-pretty text-muted-foreground"
           )}
         >
-          Porthog is a Mac command that shows every localhost port, what runs on
-          it and how much memory it takes.
+          Porthog is a command that shows every localhost port, what runs on it
+          and how much memory it takes.
         </p>
         <CopyInstall />
       </div>
@@ -56,7 +56,7 @@ function Hero() {
           <PortBlocks processes={sample.processes} />
         </div>
         <figcaption className={cn(typeClass("body"), "text-muted-foreground")}>
-          An example Mac. The bigger the block, the more memory it takes.
+          An example system. The bigger the block, the more memory it takes.
         </figcaption>
       </figure>
     </section>
@@ -159,7 +159,7 @@ const facts = [
   },
   {
     icon: icons.private,
-    text: "No analytics or telemetry. Your ports never leave your Mac.",
+    text: "No analytics or telemetry. Your ports never leave your system.",
   },
   {
     icon: icons.remove,
@@ -172,7 +172,7 @@ function Install() {
     <section className="flex flex-col gap-6">
       <SectionHeading
         title="Install it with one line"
-        text="Paste this into Terminal, then run porthog."
+        text="For macOS and Linux. Paste this into a terminal, then run porthog."
       />
       <InstallCommand />
       <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-3">

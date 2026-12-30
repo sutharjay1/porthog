@@ -71,6 +71,8 @@ const samples: Sample[] = [
 export const sample: Snapshot = {
   cores: 10,
   totalMemory: 16 * GB,
+  system: "macos",
+  hidden: [],
   processes: samples.map(({ mb, ports, open, project, app, ...process }) => ({
     ...process,
     group: app ? "app" : "dev",

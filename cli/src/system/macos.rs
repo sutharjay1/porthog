@@ -5,10 +5,12 @@
 
 use std::ffi::CStr;
 use std::mem::{size_of, zeroed};
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::{Ipv4Addr, Ipv6Addr};
 use std::ptr::null_mut;
 
 use libc::{c_int, c_void};
+
+use super::{Listener, Listening, Usage};
 
 const PROC_PIDLISTFDS: c_int = 1;
 const PROC_PIDTBSDINFO: c_int = 3;
@@ -32,21 +34,21 @@ mod socket_layout {
     pub const STATE: usize = TCP + 80;
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Listener {
-    pub port: u16,
-    pub address: IpAddr,
+/// The kernel says nothing about sockets of other users, so it cannot tell
+/// that there are hidden ones either.
+pub fn listening() -> Listening {
+    let processes = pids()
+        .into_iter()
+        .map(|pid| (pid, listeners(pid)))
+        .filter(|(_, listeners)| !listeners.is_empty())
+        .collect();
+    Listening {
+        processes,
+        hidden: Vec::new(),
+    }
 }
 
-/// What one process has used since it started.
-#[derive(Debug, Clone, Copy)]
-pub struct Usage {
-    pub cpu_nanos: u64,
-    /// The number Activity Monitor shows in its Memory column.
-    pub memory: u64,
-}
-
-pub fn pids() -> Vec<i32> {
+fn pids() -> Vec<i32> {
     // SAFETY: the first call only asks for a count. The second one gets the
     // real size of the buffer in bytes.
     unsafe {
@@ -63,7 +65,7 @@ pub fn pids() -> Vec<i32> {
 
 /// Every TCP socket the process listens on. Empty when the process belongs
 /// to another user, because the kernel does not show those.
-pub fn listeners(pid: i32) -> Vec<Listener> {
+fn listeners(pid: i32) -> Vec<Listener> {
     let mut found = Vec::new();
     for fd in socket_fds(pid) {
         let mut info = [0u8; socket_layout::SIZE];
@@ -141,6 +143,7 @@ pub fn usage(pid: i32) -> Option<Usage> {
     };
     Some(Usage {
         cpu_nanos: ticks_to_nanos(info.ri_user_time + info.ri_system_time),
+        // The number Activity Monitor shows in its Memory column.
         memory: info.ri_phys_footprint,
     })
 }
@@ -264,48 +267,5 @@ mod tests {
         assert!(parse_arguments(&[]).is_empty());
         assert!(parse_arguments(&[1, 0, 0, 0]).is_empty());
         assert!(parse_arguments(&[1, 0, 0, 0, b'a', 0, 0]).is_empty());
-    }
-
-    #[test]
-    fn reads_its_own_process() {
-        let pid = std::process::id() as i32;
-        assert!(pids().contains(&pid));
-        assert!(usage(pid).unwrap().memory > 0);
-        assert!(started_at(pid).unwrap() > 1_600_000_000);
-        assert_eq!(
-            working_folder(pid).unwrap(),
-            std::env::current_dir().unwrap().to_str().unwrap()
-        );
-        assert_eq!(arguments(pid).len(), std::env::args().count());
-    }
-
-    #[test]
-    fn finds_ipv4_and_ipv6_listeners() {
-        let v4 = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let v6 = std::net::TcpListener::bind("[::1]:0").unwrap();
-        let found = listeners(std::process::id() as i32);
-        for socket in [v4, v6] {
-            let expected = socket.local_addr().unwrap();
-            assert!(
-                found.contains(&Listener {
-                    port: expected.port(),
-                    address: expected.ip()
-                }),
-                "{expected} is missing from {found:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn measures_cpu_time_in_nanoseconds() {
-        let pid = std::process::id() as i32;
-        let before = usage(pid).unwrap().cpu_nanos;
-        let start = std::time::Instant::now();
-        while start.elapsed().as_millis() < 200 {
-            std::hint::spin_loop();
-        }
-        let used = (usage(pid).unwrap().cpu_nanos - before) as f64 / 1e6;
-        // Other tests share this process, so only the lower bound is tight.
-        assert!((100.0..3000.0).contains(&used), "measured {used} ms");
     }
 }

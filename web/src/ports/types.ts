@@ -3,7 +3,10 @@ export interface Snapshot {
   cores: number
   /** Bytes. */
   totalMemory: number
+  system: "macos" | "linux" | "windows"
   processes: Process[]
+  /** Ports in use by processes that only an administrator can see. */
+  hidden: number[]
 }
 
 export interface Process {

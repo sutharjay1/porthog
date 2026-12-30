@@ -1,5 +1,5 @@
-#[cfg(not(target_os = "macos"))]
-compile_error!("Porthog reads macOS process data and does not run on other systems yet.");
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+compile_error!("Porthog does not run on this system yet.");
 
 mod arguments;
 mod describe;
@@ -10,7 +10,7 @@ mod server;
 mod system;
 
 use std::io::{self, IsTerminal, Write};
-use std::process::ExitCode;
+use std::process::{ExitCode, Stdio};
 
 use arguments::{Command, DEFAULT_PORT, HELP};
 use describe::Group;
@@ -43,6 +43,9 @@ fn main() -> ExitCode {
             } else {
                 write_out(&print::table(&snapshot.processes, style()));
             }
+            if !json && !snapshot.hidden.is_empty() {
+                eprintln!("\n{}", hidden_ports(&snapshot.hidden));
+            }
         }
         Command::Show { port, json } => {
             let mut snapshot = Scanner::default().snapshot();
@@ -64,7 +67,11 @@ fn main() -> ExitCode {
                 write_out(&texts.join("\n"));
             }
             if snapshot.processes.is_empty() {
-                eprintln!("Nothing is listening on port {port}.");
+                if snapshot.hidden.contains(&port) {
+                    eprintln!("{}", hidden_ports(&[port]));
+                } else {
+                    eprintln!("Nothing is listening on port {port}.");
+                }
                 return ExitCode::FAILURE;
             }
         }
@@ -99,13 +106,50 @@ fn ui(port: Option<u16>, open: bool) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// Says who can see these ports. The full path is there because `sudo` on
+/// Linux does not look in the folder Porthog is installed in.
+fn hidden_ports(ports: &[u16]) -> String {
+    let program = std::env::current_exe()
+        .map_or("porthog".into(), |path| path.to_string_lossy().into_owned());
+    let list: Vec<_> = ports.iter().map(u16::to_string).collect();
+    let (noun, verb) = match ports {
+        [_] => ("Port", "belongs"),
+        _ => ("Ports", "belong"),
+    };
+    format!(
+        "{noun} {} {verb} to another user. See more with: sudo {program}",
+        list.join(", ")
+    )
+}
+
+/// Starts the browser and carries on. On Linux the browser itself can be what
+/// was started, and that only ends when someone closes it.
 fn open_browser(url: &str) {
-    let opened = std::process::Command::new("/usr/bin/open")
+    use std::os::unix::process::CommandExt;
+
+    let opener = if cfg!(target_os = "macos") {
+        "/usr/bin/open"
+    } else {
+        "xdg-open"
+    };
+    let started = std::process::Command::new(opener)
         .arg(url)
-        .status()
-        .is_ok_and(|status| status.success());
-    if !opened {
-        eprintln!("Could not open the browser. Open {url} yourself.");
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        // Control C must stop Porthog and leave the browser alone.
+        .process_group(0)
+        .spawn();
+    let failed = format!("Could not open the browser. Open {url} yourself.");
+    match started {
+        Ok(mut browser) => {
+            std::thread::spawn(move || {
+                if !browser.wait().is_ok_and(|status| status.success()) {
+                    eprintln!("{failed}");
+                }
+            });
+        }
+        Err(_) => eprintln!("{failed}"),
     }
 }
 

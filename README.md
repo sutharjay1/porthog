@@ -5,9 +5,9 @@
   </picture>
 </h1>
 
-Find the dev server hogging your Mac. Porthog is a Mac command that shows every
-localhost port, what runs on it and how much memory it takes. Look in the
-terminal or in your browser.
+Find the dev server hogging your system. Porthog is a command for macOS and
+Linux that shows every localhost port, what runs on it and how much memory it
+takes. Look in the terminal or in your browser.
 
 ![Localhost ports drawn as blocks. Port 3000 takes the most memory](web/public/og.png)
 
@@ -17,8 +17,13 @@ terminal or in your browser.
 curl -fsSL https://porthog.dev/install.sh | sh
 ```
 
-This puts one file, `porthog`, in `~/.local/bin`. It needs a Mac with Apple
-silicon. To update it, run the same line again. To remove it, delete that file.
+This puts one file, `porthog`, in `~/.local/bin`. To update it, run
+the same line again. To remove it, delete that file.
+
+| System | Processors |
+| --- | --- |
+| macOS 11 or later | Apple silicon, Intel |
+| Linux, any distribution | x86-64, ARM64 |
 
 The [changelog](CHANGELOG.md) lists what is new in each release.
 
@@ -30,14 +35,14 @@ The [changelog](CHANGELOG.md) lists what is new in each release.
 | `porthog ui` | Opens the same list in your browser |
 | `porthog 3000` | Shows what runs on one port |
 | `porthog --sort cpu` | Sorts by `memory`, `cpu` or `port` |
-| `porthog --dev` | Leaves out macOS and installed apps |
+| `porthog --dev` | Leaves out the system and installed apps |
 | `porthog --json` | Prints the list for a script |
 
 A process that listens on several ports takes one row, so its memory counts
 once. CPU is a share of one core, so a busy process can pass 100%.
 
-The browser view shows the icon of each app and the logo of each tool. Click a
-row for its folder, its full command and who can reach the port.
+The browser view shows the logo of each tool and, on a Mac, the icon of each
+app. Click a row for its folder, its full command and who can reach the port.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/ui-dark.png">
@@ -50,14 +55,18 @@ Porthog only reads. It cannot stop a process.
 The browser view answers your own computer only, on port 7678 or on a free
 port when that one is taken.
 
-macOS hides the details of processes that belong to other users. Run
-`sudo porthog` to include them.
+The system hides the processes of other users. Run it with `sudo` to include
+them. On Linux, Porthog lists the ports it cannot see into, such as those of a
+database that runs as a user of its own.
+
+Memory is the number the system's own tool shows: Memory in Activity Monitor on
+a Mac, and RES in `top` on Linux.
 
 ## Privacy
 
 Porthog collects nothing. The command and `porthog ui` have no analytics, no
 telemetry and no update checks. Your ports, projects and commands never leave
-your Mac.
+your system.
 
 The website, [porthog.dev](https://porthog.dev), is separate. It
 counts visits and clicks on its copy buttons with [Kobbe](https://kobbe.io),
@@ -88,11 +97,12 @@ cd web && npm install
 | `cargo test --manifest-path cli/Cargo.toml` | Runs its tests |
 | `npm run dev` in `web` | Serves the website |
 | `npm run build:ui` in `web` | Builds the browser view into `cli/ui` |
-| `scripts/build.sh` | Builds the command, the download and the website |
-| `scripts/deploy.sh` | Builds everything and deploys to Cloudflare Pages |
+| `scripts/check.py <program>` | Tries a built command against real servers |
+| `scripts/build.sh` | Builds the browser view, the command and the website |
+| `scripts/deploy.sh` | Puts the website and the released downloads online |
 
-The command reads the kernel through `libproc` and `sysctl`, so it starts no
-other program. It holds the browser view inside itself.
+The command asks the system itself, through `libproc` and `sysctl` on a Mac and
+`/proc` on Linux, so it starts no other program. It holds the browser view inside itself.
 
 Found a bug or a tool without its logo?
 [Open an issue](https://github.com/sutharjay1/porthog/issues). Logos are in

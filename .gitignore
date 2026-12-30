@@ -8,3 +8,4 @@ dist/
 .env*
 web/public/download/
 dist-server/
+__pycache__/
