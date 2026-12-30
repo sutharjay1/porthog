@@ -1,4 +1,9 @@
-# Porthog
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo-animated-dark.svg">
+    <img src="brand/logo-animated-light.svg" alt="Porthog" height="56">
+  </picture>
+</h1>
 
 Find the dev server hogging your Mac. Porthog is a Mac command that shows every
 localhost port, what runs on it and how much memory it takes. Look in the
@@ -45,6 +50,7 @@ You need Rust 1.88 or later and Node.js 22 or later.
 ```
 cli/       the command, in Rust. cli/ui holds the built browser view
 web/       the website and the source of the browser view
+brand/     the logo files. brand/build.sh draws the icons from them
 scripts/   build and deploy
 ```
 

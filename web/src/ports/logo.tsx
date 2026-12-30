@@ -1,7 +1,7 @@
 import { fontWeights } from "@/lib/font-weight"
 import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
-import { icons } from "@/ports/icons"
+import { Mark } from "@/ports/mark"
 
 export function Logo() {
   return (
@@ -9,9 +9,7 @@ export function Logo() {
       className={cn(typeClass("title"), "flex items-center gap-2")}
       style={{ fontVariationSettings: fontWeights.semibold }}
     >
-      <span className="text-hot">
-        <icons.logo size={20} strokeWidth={2} />
-      </span>
+      <Mark className="size-7 text-hot" />
       Porthog
     </span>
   )

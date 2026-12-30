@@ -1543,3 +1543,52 @@ html.dark {
     transform: scale(0.95);
   }
 }
+
+/* The logo: the nose turns upright, its outline drops away to leave a colon,
+   then it rolls over into a nose again. Half a turn looks like none. */
+@media (prefers-reduced-motion: no-preference) {
+  .mark-turn,
+  .mark-ring {
+    animation: mark-turn 2400ms cubic-bezier(0.45, 0, 0.2, 1) 700ms both;
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+  }
+
+  .mark-ring {
+    animation-name: mark-ring;
+  }
+}
+
+@keyframes mark-turn {
+  0% {
+    transform: none;
+  }
+  28%,
+  58% {
+    transform: rotate(90deg);
+  }
+  84%,
+  100% {
+    transform: rotate(180deg);
+  }
+}
+
+@keyframes mark-ring {
+  0% {
+    transform: none;
+    opacity: 1;
+  }
+  22%,
+  62% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  86% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}

@@ -17,7 +17,6 @@ import {
   Terminal,
   Bin,
 } from "@keyline-icons/react"
-import { Pig } from "@keyline-icons/react/fill"
 
 import { keyline } from "@/lib/icons-keyline"
 import type { Process } from "@/ports/types"
@@ -26,7 +25,6 @@ export const icons = {
   descending: keyline(ArrowDown),
   ascending: keyline(ArrowUp),
   expand: keyline(ChevronDown),
-  logo: keyline(Pig),
   port: keyline(EthernetPort),
   network: keyline(Globe),
   dark: keyline(Moon),

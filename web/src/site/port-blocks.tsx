@@ -3,7 +3,7 @@ import { useShape } from "@/lib/shape-context"
 import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
 import { formatMemory } from "@/ports/format"
-import { icons } from "@/ports/icons"
+import { Mark } from "@/ports/mark"
 import type { Process } from "@/ports/types"
 
 /** One block for each process. Its area is its share of the memory. */
@@ -67,7 +67,7 @@ function Block({ process, depth, share }: BlockProps) {
       </span>
       {hog && (
         <span className="self-center" aria-hidden>
-          <icons.logo className="size-28 sm:size-32" />
+          <Mark className="size-28 sm:size-32" />
         </span>
       )}
       {/* The smallest blocks only have room for their port. */}

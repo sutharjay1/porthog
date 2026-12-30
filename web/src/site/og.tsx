@@ -1,5 +1,4 @@
 /* eslint-disable ff/no-case-or-tracking -- a picture, not a page */
-import { Pig } from "@keyline-icons/react/fill"
 import { createRoot } from "react-dom/client"
 
 import "@/globals.css"
@@ -8,14 +7,6 @@ import { Logo } from "@/ports/logo"
 import { Providers } from "@/ports/providers"
 import { PortBlocks } from "@/site/port-blocks"
 import { sample } from "@/site/sample"
-
-function Icon() {
-  return (
-    <div className="flex size-[512px] items-center justify-center bg-hot text-white">
-      <Pig size={360} />
-    </div>
-  )
-}
 
 function ShareImage() {
   return (
@@ -37,5 +28,7 @@ function ShareImage() {
 }
 
 createRoot(document.getElementById("root")!).render(
-  <Providers>{location.hash === "#icon" ? <Icon /> : <ShareImage />}</Providers>
+  <Providers>
+    <ShareImage />
+  </Providers>
 )
