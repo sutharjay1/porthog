@@ -7,7 +7,7 @@ import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
 import { trackCopy } from "@/site/analytics"
 
-const command = ["curl -fsSL", "https://porthog.pages.dev/install.sh | sh"]
+const command = ["curl -fsSL", "https://porthog.dev/install.sh | sh"]
 
 type Status = "idle" | "copied" | "failed"
 

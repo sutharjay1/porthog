@@ -1,14 +1,14 @@
 #!/bin/sh
-# Installs Porthog: https://porthog.pages.dev
+# Installs Porthog: https://porthog.dev
 #
-#   curl -fsSL https://porthog.pages.dev/install.sh | sh
+#   curl -fsSL https://porthog.dev/install.sh | sh
 #
 # Set PORTHOG_DIR to install somewhere other than ~/.local/bin.
 set -eu
 
 # All of it is in a function, so a download that stops halfway runs nothing.
 main() {
-  site="${PORTHOG_SITE:-https://porthog.pages.dev}"
+  site="${PORTHOG_SITE:-https://porthog.dev}"
   dir="${PORTHOG_DIR:-$HOME/.local/bin}"
 
   # A shell under Rosetta calls the machine x86_64, so ask the hardware.
