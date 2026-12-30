@@ -22,6 +22,7 @@ import { trackCopy } from "@/site/analytics"
 import { InstallCommand } from "@/site/install-command"
 import { sample } from "@/site/sample"
 import { terminalTable } from "@/site/terminal"
+import { XLogo } from "@/site/x-logo"
 
 const commands = [
   { command: "porthog", meaning: "List every port", icon: icons.terminal },
@@ -65,19 +66,16 @@ export function Landing() {
         )}
       >
         <p>Read only. For Macs with Apple silicon.</p>
-        <p>
-          Made by{" "}
-          <a
-            href="https://x.com/sutharjay0"
-            target="_blank"
-            rel="noreferrer"
-            aria-label="@sutharjay0 on X"
-            className="text-foreground underline decoration-border underline-offset-4 hover:decoration-current"
-          >
-            @sutharjay0
-          </a>{" "}
-          on X
-        </p>
+        <a
+          href="https://x.com/sutharjay0"
+          target="_blank"
+          rel="noreferrer"
+          aria-label="@sutharjay0 on X"
+          className="relative flex items-center gap-1.5 after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-foreground"
+        >
+          <XLogo size={13} />
+          @sutharjay0
+        </a>
       </footer>
     </div>
   )
