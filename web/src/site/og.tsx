@@ -18,7 +18,7 @@ function ShareImage() {
         className="absolute top-52 left-18 max-w-[10ch] text-[84px] leading-[1.04] tracking-[-0.03em]"
         style={{ fontVariationSettings: fontWeights.semibold }}
       >
-        Find the dev server hogging your Mac
+        Find the dev server hogging your system
       </h1>
       <div className="absolute inset-y-16 right-16 w-[540px]">
         <PortBlocks processes={sample.processes} />
