@@ -1,6 +1,7 @@
 //! What Porthog asks the operating system. Each system has its own file with
 //! the same functions, and the tests here run on all of them.
 
+#[cfg(unix)]
 use std::collections::HashMap;
 use std::net::IpAddr;
 
