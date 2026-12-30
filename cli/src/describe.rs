@@ -51,6 +51,8 @@ const TOOLS: &[(&str, &str)] = &[
     ("nginx", "nginx"),
     ("ollama", "Ollama"),
     ("porthog", "Porthog"),
+    // Passes the ports of Linux on Windows on to Windows.
+    ("wslrelay", "WSL"),
 ];
 
 pub fn name(program: &str, arguments: &[String]) -> String {
@@ -69,39 +71,77 @@ pub fn name(program: &str, arguments: &[String]) -> String {
             }
         }
     }
-    match file_name(program) {
+    let file = file_name(program);
+    match file.to_lowercase().as_str() {
         "" => "Unknown".into(),
         "node" => "Node.js".into(),
         "bun" => "Bun".into(),
         "deno" => "Deno".into(),
-        file if file.to_lowercase().starts_with("python") => "Python".into(),
-        file => file.into(),
+        runtime if runtime.starts_with("python") => "Python".into(),
+        _ => file.into(),
     }
 }
 
 /// The parts of an argument that can name a tool: its file name, and the
 /// package it was started from.
 fn words(argument: &str) -> impl Iterator<Item = &str> {
-    // `next-server (v16.5.3)` is a title, so only its first word counts.
+    // `next-server (v16.5.3)` is a title, so its first word counts. A path can
+    // have spaces too.
     let first = argument.split(' ').next().unwrap_or_default();
-    let package = first.rsplit_once("node_modules/").map(|(_, rest)| {
-        let rest = rest.trim_start_matches(".bin/");
-        rest.split('/').next().unwrap_or_default()
-    });
-    let file = file_name(first);
-    let stem = file
-        .strip_suffix(".js")
-        .or_else(|| file.strip_suffix(".mjs"))
-        .unwrap_or(file);
-    package.into_iter().chain([stem])
+    [first, argument].into_iter().flat_map(|text| {
+        let package = ["node_modules/", "node_modules\\"]
+            .iter()
+            .find_map(|folder| text.rsplit_once(folder))
+            .map(|(_, rest)| {
+                rest.split(SEPARATORS)
+                    .find(|part| !matches!(*part, ".bin" | ".."))
+                    .unwrap_or_default()
+            });
+        let file = file_name(text);
+        let stem = file
+            .strip_suffix(".js")
+            .or_else(|| file.strip_suffix(".mjs"))
+            .unwrap_or(file);
+        package.into_iter().chain([stem])
+    })
+}
+
+/// A tool or a runtime, wherever it is installed.
+#[cfg(not(target_os = "macos"))]
+fn is_tool(program: &str) -> bool {
+    let file = file_name(program).to_lowercase();
+    ["node", "bun", "deno", "java", "dotnet", "ruby", "php"].contains(&file.as_str())
+        || file.starts_with("python")
+        || TOOLS.iter().any(|(word, _)| *word == file)
+}
+
+#[cfg(windows)]
+pub fn group(program: &str) -> Group {
+    if is_tool(program) {
+        return Group::Dev;
+    }
+    let path = program.to_lowercase();
+    let installed = [
+        r":\windows\",
+        r":\program files\",
+        r":\program files (x86)\",
+        r":\programdata\",
+        r"\appdata\local\",
+        r"\appdata\roaming\",
+    ];
+    // Windows gives only the name of a program that belongs to the system.
+    if !path.contains('\\') || installed.iter().any(|part| path.contains(part)) {
+        Group::App
+    } else {
+        Group::Dev
+    }
 }
 
 #[cfg(target_os = "linux")]
 pub fn group(program: &str) -> Group {
     // Distributions put databases and web servers among the system's own
     // programs, and runtimes sometimes sit in /opt.
-    let file = file_name(program);
-    if name(program, &[]) != file || TOOLS.iter().any(|(word, _)| *word == file) {
+    if is_tool(program) {
         return Group::Dev;
     }
     let system = [
@@ -152,9 +192,21 @@ fn app_name(program: &str) -> Option<String> {
     Some(file_name(bundle).to_string())
 }
 
+/// Without the ending that every program on Windows has.
 fn file_name(path: &str) -> &str {
-    path.rsplit('/').next().unwrap_or(path)
+    let file = path.rsplit(SEPARATORS).next().unwrap_or(path);
+    match file
+        .len()
+        .checked_sub(4)
+        .and_then(|at| file.split_at_checked(at))
+    {
+        Some((name, end)) if cfg!(windows) && end.eq_ignore_ascii_case(".exe") => name,
+        _ => file,
+    }
 }
+
+/// What stands between two folders in a path.
+const SEPARATORS: &[char] = if cfg!(windows) { &['/', '\\'] } else { &['/'] };
 
 /// Files that mark the top folder of a project.
 const PROJECT_FILES: &[&str] = &[
@@ -171,17 +223,27 @@ const PROJECT_FILES: &[&str] = &[
 /// The name of the closest project folder at or above `folder`. A folder
 /// outside any project gives its own name.
 pub fn project(folder: &str, home: &str) -> Option<String> {
-    // Installed apps run in folders of their own under Library.
-    if folder == "/" || folder == home || folder.starts_with(&format!("{home}/Library/")) {
+    let (path, home) = (Path::new(folder), Path::new(home));
+    // The top of a disk has no parent.
+    if path.parent().is_none() || path == home || is_app_folder(path, home) {
         return None;
     }
-    Path::new(folder)
-        .ancestors()
-        .take_while(|path| *path != Path::new(home) && *path != Path::new("/"))
+    path.ancestors()
+        .take_while(|path| *path != home && path.parent().is_some())
         .find(|path| PROJECT_FILES.iter().any(|file| path.join(file).exists()))
-        .unwrap_or(Path::new(folder))
+        .unwrap_or(path)
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
+}
+
+/// Installed apps and the system run in folders of their own.
+fn is_app_folder(path: &Path, home: &Path) -> bool {
+    if cfg!(windows) {
+        let path = path.to_string_lossy().to_lowercase();
+        path.contains(r":\windows") || path.contains(r":\program") || path.contains(r"\appdata\")
+    } else {
+        path.starts_with(home.join("Library"))
+    }
 }
 
 #[cfg(test)]
@@ -232,6 +294,45 @@ mod tests {
     }
 
     #[test]
+    fn a_path_can_have_spaces() {
+        let vite = "/Users/a b/shop/node_modules/vite/bin/vite.js";
+        assert_eq!(named("/bin/node", &["node", vite]), "Vite");
+        let title = "puma 7.1.0 (tcp://localhost:3000) [shop]";
+        assert_eq!(named("/bin/ruby", &[title]), "Puma");
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn tells_apps_from_dev_servers() {
+        for app in [
+            "System",
+            "svchost.exe",
+            r"C:\Windows\System32\svchost.exe",
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Users\a\AppData\Local\Programs\Microsoft VS Code\Code.exe",
+        ] {
+            assert_eq!(group(app), Group::App, "{app}");
+        }
+        for dev in [
+            r"C:\Program Files\nodejs\node.exe",
+            r"C:\Users\a\AppData\Local\Programs\Python\Python314\python.exe",
+            r"C:\Program Files\PostgreSQL\18\bin\postgres.exe",
+            r"D:\code\api\target\debug\api.exe",
+        ] {
+            assert_eq!(group(dev), Group::Dev, "{dev}");
+        }
+        let node = r"C:\Program Files\nodejs\node.exe";
+        let next = r"C:\code\shop\node_modules\next\dist\server\lib\start-server.js";
+        let vite = r"C:\code\shop\node_modules\.bin\..\vite\bin\vite.js";
+        assert_eq!(named(node, &[node, next]), "Next.js");
+        assert_eq!(named(node, &[node, vite]), "Vite");
+        assert_eq!(named(node, &[node, "server.js"]), "Node.js");
+        assert_eq!(named("svchost.exe", &[]), "svchost");
+        assert_eq!(project(r"C:\Windows\System32", r"C:\Users\a"), None);
+        assert_eq!(project(r"C:\", r"C:\Users\a"), None);
+    }
+
+    #[test]
     #[cfg(target_os = "linux")]
     fn tells_apps_from_dev_servers() {
         for app in [
@@ -278,6 +379,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn finds_the_project_above_a_folder() {
         let here = env!("CARGO_MANIFEST_DIR");
         let inside = format!("{here}/src");
