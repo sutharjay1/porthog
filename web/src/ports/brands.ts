@@ -68,7 +68,7 @@ const logos: Record<string, SimpleIcon> = {
   "grafana-server": siGrafana,
   gunicorn: siGunicorn,
   jupyter: siJupyter,
-  mariadbd: siMariadb,
+  mariadb: siMariadb,
   meilisearch: siMeilisearch,
   metro: siMetro,
   mongodb: siMongodb,

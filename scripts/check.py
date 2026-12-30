@@ -77,6 +77,7 @@ def check(folder, started):
         started.append(subprocess.Popen(command, cwd=cwd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         return started[-1]
 
+    before = time.time()
     server = start(sys.executable, "-m", "http.server", "8901")
     busy = start(sys.executable, "-c", BUSY)
     wait_for(8901)
@@ -84,6 +85,7 @@ def check(folder, started):
     time.sleep(1.5)
 
     found = snapshot()
+    uptime = time.time() - before
     assert found["system"] == {"Darwin": "macos"}.get(SYSTEM, SYSTEM.lower())
     assert found["totalMemory"] > 2**30
     web = on(8901, found["processes"])
@@ -95,7 +97,8 @@ def check(folder, started):
     assert web["command"].endswith("-m http.server 8901")
     assert web["group"] == "dev"
     assert web["ports"][0]["open"] is True
-    assert 1 <= web["uptime"] <= 30, web["uptime"]
+    # Some computers take a minute to start this server.
+    assert abs(web["uptime"] - uptime) <= 2, (web["uptime"], uptime)
     if SYSTEM == "Linux":
         rss = int(subprocess.check_output(["ps", "-o", "rss=", "-p", str(server.pid)])) * 1024
         print("memory:", web["memory"], "and ps says", rss)
