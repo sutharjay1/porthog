@@ -4,6 +4,19 @@ New in Porthog, newest first. The page at
 [porthog.dev/changelog](https://porthog.dev/changelog) is made from this file.
 [CONTRIBUTING.md](CONTRIBUTING.md#changelog) shows how to add a release.
 
+## 0.2.0: Linux and Intel Macs
+
+2026-12-31
+
+Porthog now runs on Linux and on every Mac. The install command is the same on
+all of them.
+
+- **Linux.** It works on x86-64 and ARM64, on any distribution.
+- **Macs.** Intel Macs work too, on macOS 11 or later.
+- **Ports of other users.** On Linux, Porthog lists the ports it cannot see
+  into, such as those of a database that runs as its own user. Run it with
+  `sudo` to see what is behind them.
+
 ## 0.1.4: Every process shows its own icon
 
 2026-12-31
