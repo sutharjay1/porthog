@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react"
+import { useState } from "react"
 
 import {
   Card,
@@ -13,94 +13,20 @@ import { useShape } from "@/lib/shape-context"
 import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
 import { icons } from "@/ports/icons"
-import { Logo } from "@/ports/logo"
 import { PortsView } from "@/ports/ports-view"
-import { ThemeButton } from "@/ports/theme"
 import { CopyInstall, InstallCommand } from "@/site/copy-install"
+import { Frame } from "@/site/frame"
 import { PortBlocks } from "@/site/port-blocks"
 import { sample } from "@/site/sample"
 import { terminalDetails, terminalTable } from "@/site/terminal"
-import { GitHubLogo, XLogo } from "@/site/social-logos"
 
 export function Landing() {
   return (
-    <div className="mx-auto flex max-w-4xl flex-col px-5 pt-4 pb-8">
-      <header className="flex items-center justify-between">
-        <Logo />
-        <div className="flex items-center gap-4">
-          <GitHubLink />
-          <ThemeButton />
-        </div>
-      </header>
-
-      <main className="flex flex-col gap-16 pt-10 pb-16 sm:gap-24 sm:pt-16 sm:pb-24">
-        <Hero />
-        <Questions />
-        <Install />
-      </main>
-
-      <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-        <Logo />
-        <nav aria-label="Porthog elsewhere" className="flex items-center gap-6">
-          <SiteLink
-            href="https://x.com/sutharjay0"
-            label="@sutharjay0 on X"
-            logo={<XLogo size={16} />}
-          >
-            @sutharjay0
-          </SiteLink>
-          <GitHubLink />
-        </nav>
-        <p
-          className={cn(
-            typeClass("body"),
-            "w-full text-pretty text-muted-foreground"
-          )}
-        >
-          This website counts visits with Kobbe, without cookies. Porthog itself
-          collects nothing.
-        </p>
-      </footer>
-    </div>
-  )
-}
-
-interface SiteLinkProps {
-  href: string
-  label: string
-  logo: ReactNode
-  children: string
-}
-
-function SiteLink({ href, label, logo, children }: SiteLinkProps) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      aria-label={label}
-      className={cn(
-        typeClass("subtitle"),
-        "group relative flex items-center gap-2 after:absolute after:-inset-x-2 after:-inset-y-3"
-      )}
-    >
-      {logo}
-      <span className="underline-offset-4 group-hover:underline">
-        {children}
-      </span>
-    </a>
-  )
-}
-
-function GitHubLink() {
-  return (
-    <SiteLink
-      href="https://github.com/sutharjay1/porthog"
-      label="Porthog on GitHub"
-      logo={<GitHubLogo size={16} />}
-    >
-      GitHub
-    </SiteLink>
+    <Frame current="home">
+      <Hero />
+      <Questions />
+      <Install />
+    </Frame>
   )
 }
 
