@@ -38,7 +38,7 @@ export function Landing() {
             {/* Letters this large look too far apart as they are. */}
             {/* eslint-disable ff/no-case-or-tracking -- see above */}
             <h1
-              className="max-w-[16ch] text-[length:clamp(2.25rem,7vw,3.5rem)] leading-[1.06] tracking-[-0.025em]"
+              className="max-w-[19ch] text-[length:clamp(2.25rem,7vw,3.5rem)] leading-[1.06] tracking-[-0.025em]"
               style={heading}
             >
               See which localhost port is hogging your Mac
