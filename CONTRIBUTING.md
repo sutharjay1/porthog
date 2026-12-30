@@ -21,3 +21,22 @@ built browser view. A change that breaks this rule will not be merged.
 Run `cargo test --manifest-path cli/Cargo.toml`, and `npx tsc --noEmit` and
 `npx eslint .` in `web`. After a change to the browser view, run
 `npm run build:ui` in `web` and commit `cli/ui`.
+
+## Changelog
+
+Every release gets an entry. When you raise the version in `cli/Cargo.toml`, add
+it at the top of [CHANGELOG.md](CHANGELOG.md), above the last one:
+
+```md
+## 0.2.0: What is new, in a few words
+
+2027-01-31
+
+Say what a person who uses Porthog can do now.
+
+- **One change.** Lists, `code`, bold and [links](https://porthog.dev) work.
+```
+
+That is all. [porthog.dev/changelog](https://porthog.dev/changelog) is made from
+the file at the next deploy, and the deploy stops when the version has no entry.
+List a feature only in the release that has it.

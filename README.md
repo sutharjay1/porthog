@@ -18,7 +18,9 @@ curl -fsSL https://porthog.dev/install.sh | sh
 ```
 
 This puts one file, `porthog`, in `~/.local/bin`. It needs a Mac with Apple
-silicon. To remove it, delete that file.
+silicon. To update it, run the same line again. To remove it, delete that file.
+
+The [changelog](CHANGELOG.md) lists what is new in each release.
 
 ## Use
 
