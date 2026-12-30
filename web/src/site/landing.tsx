@@ -54,6 +54,15 @@ export function Landing() {
             GitHub
           </FooterLink>
         </nav>
+        <p
+          className={cn(
+            typeClass("body"),
+            "w-full text-pretty text-muted-foreground"
+          )}
+        >
+          This website counts visits with Kobbe, without cookies. Porthog itself
+          collects nothing.
+        </p>
       </footer>
     </div>
   )
@@ -215,7 +224,7 @@ const facts = [
   },
   {
     icon: icons.private,
-    text: "Your list stays on your Mac. Nothing is uploaded.",
+    text: "No analytics or telemetry. Your ports never leave your Mac.",
   },
   {
     icon: icons.remove,
