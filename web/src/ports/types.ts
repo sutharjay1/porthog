@@ -13,6 +13,8 @@ export interface Process {
   project: string | null
   folder: string | null
   command: string
+  /** The icon file of an installed app. */
+  icon: string | null
   /** Percent of one core, so a busy process can pass 100. */
   cpu: number
   /** Bytes. */

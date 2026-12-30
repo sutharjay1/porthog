@@ -75,6 +75,7 @@ export const sample: Snapshot = {
     ...process,
     group: app ? "app" : "dev",
     project: project ?? null,
+    icon: null,
     folder: project ? `/Users/you/code/${project}` : null,
     memory: mb * MB,
     ports: ports.map((port) => ({
