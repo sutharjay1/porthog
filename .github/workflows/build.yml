@@ -35,6 +35,8 @@ jobs:
       - run: cargo fmt --check --manifest-path cli/Cargo.toml
       - run: cargo clippy --locked --all-targets --manifest-path cli/Cargo.toml -- -D warnings
       - run: cargo test --locked --manifest-path cli/Cargo.toml
+        # A lint must not hide whether it works.
+        if: ${{ !cancelled() }}
       - name: Build
         # Panic messages hold source paths, and the runner's say nothing useful.
         run: RUSTFLAGS="--remap-path-prefix=$HOME=/build" cargo build --release --locked --manifest-path cli/Cargo.toml

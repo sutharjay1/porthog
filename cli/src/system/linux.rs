@@ -100,7 +100,7 @@ fn parse_address(text: &str) -> Option<IpAddr> {
         8 => Some(Ipv4Addr::from(word(0)?).into()),
         32 => {
             let mut bytes = [0; 16];
-            for (index, part) in bytes.chunks_exact_mut(4).enumerate() {
+            for (index, part) in bytes.as_chunks_mut::<4>().0.iter_mut().enumerate() {
                 part.copy_from_slice(&word(index * 8)?);
             }
             Some(Ipv6Addr::from(bytes).to_canonical())
