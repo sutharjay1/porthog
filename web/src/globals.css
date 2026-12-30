@@ -498,6 +498,30 @@
     text-wrap: pretty;
   }
 }
+/* An open row and its details are one block in the hover color. The color is
+   laid over the page's own, so the gliding highlight behind the row cannot
+   show through and darken half of the block. */
+tr[data-open] > td {
+  border-color: transparent;
+  background: linear-gradient(var(--hover), var(--hover)) var(--background);
+}
+tr[data-open="row"] > td {
+  color: var(--foreground);
+}
+tr[data-open="row"] > td:first-child {
+  border-top-left-radius: var(--radius-lg);
+}
+tr[data-open="row"] > td:last-child {
+  border-top-right-radius: var(--radius-lg);
+}
+tr[data-open="details"] > td {
+  border-bottom-right-radius: var(--radius-lg);
+  border-bottom-left-radius: var(--radius-lg);
+}
+tr:has(+ tr[data-open="row"]) > :is(td, th),
+thead:has(+ tbody > tr[data-open="row"]:first-child) th {
+  border-color: transparent;
+}
 html.transitioning *,
 html.transitioning *::before,
 html.transitioning *::after {

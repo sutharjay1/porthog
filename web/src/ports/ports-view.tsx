@@ -18,7 +18,7 @@ import { fontWeights } from "@/lib/font-weight"
 import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
 import { count, formatCpu, formatMemory, formatUptime } from "@/ports/format"
-import { icons, processIcon } from "@/ports/icons"
+import { icons } from "@/ports/icons"
 import {
   inOrder,
   matches,
@@ -26,6 +26,7 @@ import {
   type Sort,
   type SortKey,
 } from "@/ports/order"
+import { ProcessIcon } from "@/ports/process-icon"
 import type { Port, Process, Snapshot } from "@/ports/types"
 
 const PORTS_SHOWN = 2
@@ -319,7 +320,6 @@ function ProcessRow({
   onToggle,
 }: ProcessRowProps) {
   const details = useId()
-  const Icon = icons[processIcon(process)]
   const label = open ? "Hide details" : "Show details"
   const more = process.ports.length - PORTS_SHOWN
   const reachable = process.ports.some((port) => port.open)
@@ -327,6 +327,7 @@ function ProcessRow({
     <>
       <TableRow
         index={index}
+        data-open={open ? "row" : undefined}
         // The button at the end does the same for the keyboard.
         onClick={(event) => {
           const target = event.target as HTMLElement
@@ -359,7 +360,7 @@ function ProcessRow({
         <TableCell className="w-full max-w-0">
           <span className="flex items-center gap-2">
             <span className="shrink-0">
-              <Icon size={16} />
+              <ProcessIcon process={process} />
             </span>
             <span className="min-w-0 truncate text-foreground">
               {process.name}
@@ -423,8 +424,8 @@ function ProcessRow({
         </TableCell>
       </TableRow>
       {open && (
-        <TableRow id={details}>
-          <TableCell colSpan={COLUMNS}>
+        <TableRow id={details} data-open="details">
+          <TableCell colSpan={COLUMNS} className="max-w-0">
             <Details process={process} />
           </TableCell>
         </TableRow>
@@ -441,7 +442,7 @@ function PortNumber({ port: { port }, link }: { port: Port; link: boolean }) {
       target="_blank"
       rel="noreferrer"
       aria-label={`Open localhost:${port}`}
-      className="underline decoration-border underline-offset-4 hover:decoration-current"
+      className="underline-offset-4 hover:underline focus-visible:underline"
     >
       {port}
     </a>
@@ -450,7 +451,10 @@ function PortNumber({ port: { port }, link }: { port: Port; link: boolean }) {
 
 function Details({ process }: { process: Process }) {
   return (
-    <div className="flex flex-col gap-3 pb-2">
+    <div
+      className="flex flex-col gap-3 pb-2"
+      style={{ fontVariationSettings: fontWeights.normal }}
+    >
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
         {process.ports.map(({ port, addresses, open }) => (
           <div key={port} className="contents">
@@ -475,7 +479,7 @@ function Details({ process }: { process: Process }) {
             )
         )}
       </dl>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {process.folder && (
           <InputCopy label="Folder" value={process.folder} size="compact" />
         )}
