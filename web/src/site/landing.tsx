@@ -172,7 +172,7 @@ function Install() {
     <section className="flex flex-col gap-6">
       <SectionHeading
         title="Install it with one line"
-        text="Paste the line for your system into a terminal, then run porthog."
+        text="Paste this line into a terminal, then run porthog."
       />
       <InstallCommands />
       <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-3">
