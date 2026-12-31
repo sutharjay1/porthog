@@ -7,18 +7,33 @@ import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
 import { trackCopy } from "@/site/analytics"
 
-/** Each in two parts, so that a phone can break the line between them. */
-const commands = {
-  unix: ["curl -fsSL", "https://porthog.dev/install.sh | sh"],
-  windows: ["irm", "https://porthog.dev/install.ps1 | iex"],
+const shell = ["curl -fsSL", "https://porthog.dev/install.sh | sh"]
+
+/** Each command in two parts, so that a phone can break the line between them.
+ *  The page is built once for everyone, so it holds all three, and `shown`
+ *  hides the ones that are not for the system index.html found. */
+const systems = {
+  macos: {
+    name: "macOS",
+    command: shell,
+    shown: "in-data-[system=macos]:flex",
+  },
+  linux: {
+    name: "Linux",
+    command: shell,
+    shown: "in-data-[system=linux]:flex",
+  },
+  windows: {
+    name: "Windows, in PowerShell",
+    command: ["irm", "https://porthog.dev/install.ps1 | iex"],
+    shown: "in-data-[system=windows]:flex",
+  },
 }
 
-type System = keyof typeof commands
+type System = keyof typeof systems
 
-const names = { unix: "macOS and Linux", windows: "Windows, in PowerShell" }
-
-function visitorSystem(): System {
-  return navigator.userAgent.includes("Windows") ? "windows" : "unix"
+function visitorSystem() {
+  return document.documentElement.dataset.system as System
 }
 
 type Status = "idle" | "copied" | "failed"
@@ -32,7 +47,7 @@ function useCopyCommand() {
     clearTimeout(timer.current)
     let copied = true
     try {
-      await navigator.clipboard.writeText(commands[system].join(" "))
+      await navigator.clipboard.writeText(systems[system].command.join(" "))
       trackCopy("install")
     } catch {
       copied = false
@@ -107,10 +122,11 @@ export function CopyInstall() {
 
 export function InstallCommands() {
   return (
-    <div className="flex flex-col gap-4">
-      <InstallCommand system="unix" />
+    <>
+      <InstallCommand system="macos" />
+      <InstallCommand system="linux" />
       <InstallCommand system="windows" />
-    </div>
+    </>
   )
 }
 
@@ -125,10 +141,11 @@ function InstallCommand({ system }: { system: System }) {
       getSelection()?.selectAllChildren(text.current)
   }
 
-  const [start, rest] = commands[system]
+  const { name, command, shown } = systems[system]
+  const [start, rest] = command
   return (
-    <div className="flex flex-col gap-2">
-      <h3 className={typeClass("body")}>{names[system]}</h3>
+    <div className={cn("hidden flex-col gap-2", shown)}>
+      <h3 className={typeClass("body")}>{name}</h3>
       <div
         className={cn(
           corners.container,
@@ -148,7 +165,7 @@ function InstallCommand({ system }: { system: System }) {
             variant="secondary"
             size="compact"
             onClick={copyOrSelect}
-            aria-label={`Copy the command for ${names[system]}`}
+            aria-label={`Copy the command for ${name}`}
           >
             <CopyLabel status={status} idle="Copy" iconSize={14} />
           </Button>

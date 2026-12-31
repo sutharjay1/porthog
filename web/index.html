@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-system="macos">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -26,6 +26,14 @@
         if (localStorage.getItem("porthog-theme") === "dark")
           document.documentElement.classList.add("dark")
       } catch {}
+      // Also before the first paint, so only the right install command shows.
+      // Phones and unknown systems keep macOS. Android also says Linux.
+      {
+        const agent = navigator.userAgent
+        if (/Windows/.test(agent)) document.documentElement.dataset.system = "windows"
+        else if (/Linux|CrOS/.test(agent) && !/Android/.test(agent))
+          document.documentElement.dataset.system = "linux"
+      }
     </script>
   </head>
   <body>
