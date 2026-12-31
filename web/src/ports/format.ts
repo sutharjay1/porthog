@@ -20,6 +20,41 @@ export function formatUptime(seconds: number) {
   return `${seconds}s`
 }
 
+/** The two largest units, for a sentence. */
+export function formatDuration(seconds: number) {
+  const minutes = Math.floor(seconds / 60)
+  const hours = Math.floor(minutes / 60)
+  const days = Math.floor(hours / 24)
+  const parts =
+    days > 0
+      ? [
+          count(days, "day", "days"),
+          hours % 24 && count(hours % 24, "hour", "hours"),
+        ]
+      : hours > 0
+        ? [
+            count(hours, "hour", "hours"),
+            minutes % 60 && count(minutes % 60, "minute", "minutes"),
+          ]
+        : [
+            minutes > 0
+              ? count(minutes, "minute", "minutes")
+              : count(Math.floor(seconds), "second", "seconds"),
+          ]
+  return parts.filter(Boolean).join(" ")
+}
+
+/** A share of all the memory in the system. */
+export function formatShare(bytes: number, total: number) {
+  const percent = (bytes / total) * 100
+  return percent < 0.1 ? "Under 0.1%" : `${percent.toFixed(1)}%`
+}
+
+/** Has a space that never breaks a line, for use inside sentences. */
+export function formatTotal(bytes: number) {
+  return `${Math.round(bytes / 1024 ** 3)}\u00a0GB`
+}
+
 export function count(amount: number, one: string, many: string) {
   return `${amount} ${amount === 1 ? one : many}`
 }

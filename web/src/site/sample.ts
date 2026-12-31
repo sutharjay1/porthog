@@ -1,3 +1,4 @@
+import type { History } from "@/ports/history"
 import type { Process, Snapshot } from "@/ports/types"
 
 const MB = 1024 ** 2
@@ -10,6 +11,7 @@ type Sample = Pick<Process, "name" | "cpu" | "uptime" | "command"> & {
   open?: boolean
   project?: string
   app?: boolean
+  children?: { pids: number[]; cpu: number; mb: number }
 }
 
 const samples: Sample[] = [
@@ -23,6 +25,7 @@ const samples: Sample[] = [
     cpu: 38.4,
     uptime: 8040,
     command: "next-server (v16.5.3)",
+    children: { pids: [30271, 30272], cpu: 6.2, mb: 318 },
   },
   {
     pid: 27114,
@@ -33,6 +36,7 @@ const samples: Sample[] = [
     cpu: 2.1,
     uptime: 11580,
     command: "node /Users/you/code/admin/node_modules/.bin/vite",
+    children: { pids: [27120], cpu: 0, mb: 24 },
   },
   {
     pid: 902,
@@ -73,17 +77,58 @@ export const sample: Snapshot = {
   totalMemory: 16 * GB,
   system: "macos",
   hidden: [],
-  processes: samples.map(({ mb, ports, open, project, app, ...process }) => ({
-    ...process,
-    group: app ? "app" : "dev",
-    project: project ?? null,
-    icon: null,
-    folder: project ? `/Users/you/code/${project}` : null,
-    memory: mb * MB,
-    ports: ports.map((port) => ({
-      port,
-      addresses: [open ? "0.0.0.0" : "127.0.0.1"],
-      open: open ?? false,
-    })),
-  })),
+  processes: samples.map(
+    ({ mb, ports, open, project, app, children, ...process }) => ({
+      ...process,
+      group: app ? "app" : "dev",
+      project: project ?? null,
+      icon: null,
+      folder: project ? `/Users/you/code/${project}` : null,
+      memory: mb * MB,
+      cpuTime: 0,
+      children: {
+        pids: children?.pids ?? [],
+        cpu: children?.cpu ?? 0,
+        cpuTime: 0,
+        memory: (children?.mb ?? 0) * MB,
+      },
+      ports: ports.map((port) => ({
+        port,
+        addresses: [open ? "0.0.0.0" : "127.0.0.1"],
+        open: open ?? false,
+      })),
+    })
+  ),
+}
+
+const MINUTES = 18
+const STEP = 10_000
+const LAST = MINUTES * 60_000
+
+/** Example readings that end at the values above. */
+export const sampleHistory: History = {
+  opened: 0,
+  processes: new Map(
+    sample.processes.map(({ pid, memory, cpu, uptime }) => {
+      const busy = cpu >= 1
+      const readings = Array.from({ length: LAST / STEP + 1 }, (_, index) => {
+        const left = LAST / STEP - index
+        const wave = Math.sin(left / 5) * Math.sin(left / 13)
+        return {
+          at: index * STEP,
+          memory: memory * (1 - (busy ? 0.004 * left : 0) + wave * 0.02),
+          cpu: Math.max(cpu * (1 + wave * (busy ? 0.9 : 0.4)), 0),
+          afterGap: false,
+        }
+      })
+      const seen = {
+        readings,
+        idleSince: busy ? null : 0,
+        started: LAST - uptime * 1000,
+        work: 0,
+        children: "",
+      }
+      return [pid, seen]
+    })
+  ),
 }

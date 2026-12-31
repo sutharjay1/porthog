@@ -2,7 +2,6 @@ import { useId, useMemo, useState, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { InputCopy } from "@/components/ui/input-copy"
 import {
   Table,
   TableBody,
@@ -17,7 +16,15 @@ import { Tooltip } from "@/components/ui/tooltip"
 import { fontWeights } from "@/lib/font-weight"
 import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
-import { count, formatCpu, formatMemory, formatUptime } from "@/ports/format"
+import { Details } from "@/ports/details"
+import {
+  count,
+  formatCpu,
+  formatMemory,
+  formatTotal,
+  formatUptime,
+} from "@/ports/format"
+import type { History } from "@/ports/history"
 import { icons } from "@/ports/icons"
 import {
   inOrder,
@@ -48,6 +55,7 @@ const groups = [
 
 interface PortsViewProps {
   snapshot: Snapshot
+  history: History
   /** The level of the headline, to fit the page around it. */
   heading: "h1" | "h2"
   /** Off for sample data, where the ports lead nowhere. */
@@ -58,6 +66,7 @@ interface PortsViewProps {
 
 export function PortsView({
   snapshot,
+  history,
   heading: Heading,
   links = true,
   simple = false,
@@ -215,7 +224,8 @@ export function PortsView({
                   <ProcessRow
                     key={process.pid}
                     process={process}
-                    system={snapshot.system}
+                    snapshot={snapshot}
+                    history={history}
                     index={index}
                     hot={process === hottest}
                     share={process.memory / mostMemory}
@@ -238,7 +248,7 @@ export function PortsView({
               "px-3 text-muted-foreground tabular-nums"
             )}
           >
-            {`${count(ports, "port", "ports")} in ${count(rows.length, "process", "processes")}, using ${formatMemory(total)} of ${Math.round(snapshot.totalMemory / 1024 ** 3)} GB`}
+            {`${count(ports, "port", "ports")} in ${count(rows.length, "process", "processes")}, using ${formatMemory(total)} of ${formatTotal(snapshot.totalMemory)}`}
           </p>
         )}
         {snapshot.hidden.length > 0 && (
@@ -310,7 +320,8 @@ function SortHead({
 
 interface ProcessRowProps {
   process: Process
-  system: Snapshot["system"]
+  snapshot: Snapshot
+  history: History
   index: number
   hot: boolean
   /** Memory next to the largest one in the list, from 0 to 1. */
@@ -323,7 +334,8 @@ interface ProcessRowProps {
 
 function ProcessRow({
   process,
-  system,
+  snapshot,
+  history,
   index,
   hot,
   share,
@@ -373,7 +385,7 @@ function ProcessRow({
         <TableCell className="w-full max-w-0">
           <span className="flex items-center gap-2">
             <span className="shrink-0">
-              <ProcessIcon process={process} system={system} />
+              <ProcessIcon process={process} system={snapshot.system} />
             </span>
             <span className="min-w-0 truncate text-foreground">
               {process.name}
@@ -439,7 +451,7 @@ function ProcessRow({
       {open && (
         <TableRow id={details} data-open="details">
           <TableCell colSpan={COLUMNS} className="max-w-0">
-            <Details process={process} />
+            <Details process={process} snapshot={snapshot} history={history} />
           </TableCell>
         </TableRow>
       )}
@@ -459,45 +471,5 @@ function PortNumber({ port: { port }, link }: { port: Port; link: boolean }) {
     >
       {port}
     </a>
-  )
-}
-
-function Details({ process }: { process: Process }) {
-  return (
-    <div
-      className="flex flex-col gap-3 pb-2"
-      style={{ fontVariationSettings: fontWeights.normal }}
-    >
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-        {process.ports.map(({ port, addresses, open }) => (
-          <div key={port} className="contents">
-            <dt className="text-foreground">{port}</dt>
-            <dd className="break-words">
-              {`${open ? "Open to your network" : "Only this computer"}, on ${addresses.join(" and ")}`}
-            </dd>
-          </div>
-        ))}
-        {/* The columns that a phone has no room for. */}
-        {[
-          ["Project", process.project],
-          ["CPU", formatCpu(process.cpu)],
-          ["Uptime", formatUptime(process.uptime)],
-        ].map(
-          ([name, value]) =>
-            value && (
-              <div key={name} className="contents sm:hidden">
-                <dt className="text-foreground">{name}</dt>
-                <dd>{value}</dd>
-              </div>
-            )
-        )}
-      </dl>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {process.folder && (
-          <InputCopy label="Folder" value={process.folder} size="compact" />
-        )}
-        <InputCopy label="Command" value={process.command} size="compact" />
-      </div>
-    </div>
   )
 }

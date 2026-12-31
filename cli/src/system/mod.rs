@@ -59,6 +59,17 @@ pub fn starts(pids: &[i32]) -> HashMap<i32, u64> {
         .collect()
 }
 
+/// The process that started each process. Leaves out those that the system
+/// says nothing about. A parent can have ended, and its number can then
+/// belong to a newer process.
+#[cfg(unix)]
+pub fn parents() -> HashMap<i32, i32> {
+    pids()
+        .into_iter()
+        .filter_map(|pid| Some((pid, parent(pid)?)))
+        .collect()
+}
+
 /// How many characters fit on one line.
 #[cfg(unix)]
 pub fn terminal_width() -> Option<usize> {
@@ -114,6 +125,26 @@ mod tests {
             std::env::current_exe().unwrap().to_str().unwrap()
         );
         assert_eq!(arguments(pid), std::env::args().collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn knows_the_parent_of_a_process() {
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--ignored", "--exact", "system::tests::waits"])
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        let parents = parents();
+        child.kill().unwrap();
+        child.wait().unwrap();
+        assert_eq!(parents.get(&(child.id() as i32)), Some(&own_pid()));
+    }
+
+    /// Not a test. It is the child process of the one above.
+    #[test]
+    #[ignore = "only waits"]
+    fn waits() {
+        std::thread::sleep(std::time::Duration::from_secs(10));
     }
 
     #[test]

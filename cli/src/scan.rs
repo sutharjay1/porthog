@@ -1,6 +1,6 @@
 //! Puts one snapshot together: who listens where, and what it costs.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::thread::sleep;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -26,6 +26,7 @@ pub struct Port {
 }
 
 #[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Process {
     pub pid: i32,
     pub name: String,
@@ -37,11 +38,26 @@ pub struct Process {
     pub icon: Option<String>,
     /// Percent of one core, so a busy process can pass 100.
     pub cpu: f64,
-    /// Bytes.
+    /// Seconds of work on one core since the process started.
+    pub cpu_time: f64,
+    /// Bytes. Leaves out the child processes.
     pub memory: u64,
+    pub children: Children,
     /// Seconds.
     pub uptime: u64,
     pub ports: Vec<Port>,
+}
+
+/// The processes that a process started, those that they started, and so on.
+/// One of them can listen on a port too, and is then also in the list itself.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Children {
+    pub pids: Vec<i32>,
+    /// These three are sums, in the units of `Process`.
+    pub cpu: f64,
+    pub cpu_time: f64,
+    pub memory: u64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -70,9 +86,19 @@ impl Scanner {
             hidden,
         } = system::listening();
 
+        let pids: Vec<i32> = listening.iter().map(|(pid, _)| *pid).collect();
+        let below = descendants(&pids, &system::parents(), system::starts);
+        let everyone: Vec<i32> = pids
+            .iter()
+            .chain(below.values().flatten())
+            .copied()
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+
         let stale = !matches!(&self.last, Some((at, _)) if at.elapsed() < LONGEST);
         if stale {
-            self.last = Some((Instant::now(), read_cpu(&listening)));
+            self.last = Some((Instant::now(), read_cpu(&everyone)));
             sleep(SAMPLE);
         }
         let (then, before) = self.last.as_ref().expect("set above");
@@ -87,17 +113,19 @@ impl Scanner {
             .map(|home| home.to_string_lossy().into_owned())
             .unwrap_or_default();
 
-        let pids = pids(&listening);
-        let usages = system::usages(&pids);
+        let usages = system::usages(&everyone);
         let starts = system::starts(&pids);
-        let mut after = HashMap::new();
+        let cpu = |pid: i32, usage: &system::Usage| {
+            before.get(&pid).map_or(0.0, |before| {
+                cpu_percent(usage.cpu_nanos.saturating_sub(*before), elapsed)
+            })
+        };
         let mut processes = Vec::new();
         for (pid, listeners) in listening {
             // A process can end while we look at it.
             let Some(usage) = usages.get(&pid) else {
                 continue;
             };
-            after.insert(pid, usage.cpu_nanos);
             let program = system::program(pid).unwrap_or_default();
             let arguments = system::arguments(pid);
             let folder = system::working_folder(pid);
@@ -115,17 +143,17 @@ impl Scanner {
                 } else {
                     arguments.join(" ").trim().to_string()
                 },
-                cpu: before.get(&pid).map_or(0.0, |before| {
-                    cpu_percent(usage.cpu_nanos.saturating_sub(*before), elapsed)
-                }),
+                cpu: cpu(pid, usage),
+                cpu_time: seconds(usage.cpu_nanos),
                 memory: usage.memory,
+                children: children(&below[&pid], &usages, cpu),
                 uptime: starts
                     .get(&pid)
                     .map_or(0, |start| now.saturating_sub(*start)),
                 ports: merge(&listeners),
             });
         }
-        self.last = Some((Instant::now(), after));
+        self.last = Some((Instant::now(), cpu_times(&usages)));
 
         Snapshot {
             cores: std::thread::available_parallelism().map_or(1, |cores| cores.get()),
@@ -137,21 +165,97 @@ impl Scanner {
     }
 }
 
-fn read_cpu(listening: &[(i32, Vec<system::Listener>)]) -> HashMap<i32, u64> {
-    system::usages(&pids(listening))
-        .into_iter()
-        .map(|(pid, usage)| (pid, usage.cpu_nanos))
+fn read_cpu(pids: &[i32]) -> HashMap<i32, u64> {
+    cpu_times(&system::usages(pids))
+}
+
+fn cpu_times(usages: &HashMap<i32, system::Usage>) -> HashMap<i32, u64> {
+    usages
+        .iter()
+        .map(|(pid, usage)| (*pid, usage.cpu_nanos))
         .collect()
 }
 
-fn pids(listening: &[(i32, Vec<system::Listener>)]) -> Vec<i32> {
-    listening.iter().map(|(pid, _)| *pid).collect()
+/// Everything below each of `pids`, at any depth.
+///
+/// The number of a parent that has ended can go to a newer process, which
+/// would then get children that are not its own. A real parent started first.
+fn descendants(
+    pids: &[i32],
+    parents: &HashMap<i32, i32>,
+    starts: impl Fn(&[i32]) -> HashMap<i32, u64>,
+) -> HashMap<i32, Vec<i32>> {
+    let mut children: HashMap<i32, Vec<i32>> = HashMap::new();
+    for (child, parent) in parents {
+        children.entry(*parent).or_default().push(*child);
+    }
+    let everyone: BTreeSet<i32> = pids
+        .iter()
+        .flat_map(|pid| [vec![*pid], walk(*pid, &children)].concat())
+        .collect();
+    let starts = starts(&everyone.into_iter().collect::<Vec<_>>());
+    for (parent, children) in &mut children {
+        children.retain(|child| match (starts.get(parent), starts.get(child)) {
+            (Some(parent), Some(child)) => parent <= child,
+            _ => false,
+        });
+        children.sort_unstable();
+    }
+    pids.iter()
+        .map(|pid| (*pid, walk(*pid, &children)))
+        .collect()
+}
+
+fn walk(pid: i32, children: &HashMap<i32, Vec<i32>>) -> Vec<i32> {
+    let mut found = vec![pid];
+    let mut next = 0;
+    while let Some(parent) = found.get(next) {
+        let more: Vec<i32> = children
+            .get(parent)
+            .into_iter()
+            .flatten()
+            .filter(|child| !found.contains(child))
+            .copied()
+            .collect();
+        found.extend(more);
+        next += 1;
+    }
+    found.split_off(1)
+}
+
+/// A process can end while we look at it, and then has no usage.
+fn children(
+    pids: &[i32],
+    usages: &HashMap<i32, system::Usage>,
+    cpu: impl Fn(i32, &system::Usage) -> f64,
+) -> Children {
+    let mut sum = Children::default();
+    let mut nanos = 0;
+    for pid in pids {
+        let Some(usage) = usages.get(pid) else {
+            continue;
+        };
+        sum.pids.push(*pid);
+        sum.cpu += cpu(*pid, usage);
+        nanos += usage.cpu_nanos;
+        sum.memory += usage.memory;
+    }
+    sum.cpu = one_decimal(sum.cpu);
+    sum.cpu_time = seconds(nanos);
+    sum
+}
+
+fn seconds(nanos: u64) -> f64 {
+    nanos as f64 / 1e9
 }
 
 /// Rounded to one decimal, which is all a short sample can tell.
 fn cpu_percent(nanos: u64, elapsed: Duration) -> f64 {
-    let percent = nanos as f64 / elapsed.as_nanos().max(1) as f64 * 100.0;
-    (percent * 10.0).round() / 10.0
+    one_decimal(nanos as f64 / elapsed.as_nanos().max(1) as f64 * 100.0)
+}
+
+fn one_decimal(number: f64) -> f64 {
+    (number * 10.0).round() / 10.0
 }
 
 /// A server often opens the same port on IPv4 and IPv6. That is one port.
@@ -224,6 +328,34 @@ mod tests {
         assert_eq!(cpu_percent(500_000_000, second), 50.0);
         assert_eq!(cpu_percent(2_000_000_000, second), 200.0);
         assert_eq!(cpu_percent(0, Duration::ZERO), 0.0);
+    }
+
+    #[test]
+    fn finds_children_of_children() {
+        let parents = HashMap::from([(2, 1), (3, 2), (4, 2), (5, 9), (6, 3), (7, 7)]);
+        // Number 3 was given out again after its child 6 had started.
+        let starts = |pids: &[i32]| {
+            let start = |pid: &i32| (*pid, if *pid == 3 { 50 } else { *pid as u64 });
+            pids.iter().map(start).collect()
+        };
+        let mut found = descendants(&[1, 2, 5, 7], &parents, starts);
+        found.values_mut().for_each(|pids| pids.sort_unstable());
+        assert_eq!(found[&1], [2, 3, 4]);
+        assert_eq!(found[&2], [3, 4]);
+        assert!(found[&5].is_empty());
+        assert!(found[&7].is_empty());
+    }
+
+    #[test]
+    fn adds_up_the_children_that_are_still_there() {
+        let usage = system::Usage {
+            cpu_nanos: 1_500_000_000,
+            memory: 10,
+        };
+        let usages = HashMap::from([(2, usage), (3, usage)]);
+        let sum = children(&[2, 3, 4], &usages, |_, _| 5.0);
+        assert_eq!(sum.pids, [2, 3]);
+        assert_eq!((sum.cpu, sum.cpu_time, sum.memory), (10.0, 3.0, 20));
     }
 
     #[test]

@@ -218,6 +218,8 @@ mod tests {
             command: "next dev".into(),
             icon: None,
             cpu: 9.5,
+            cpu_time: 0.0,
+            children: Default::default(),
             memory: 636 * 1024 * 1024,
             uptime: 400,
             ports: ports

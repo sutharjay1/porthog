@@ -47,7 +47,7 @@ pub fn listening() -> Listening {
     Listening { processes, hidden }
 }
 
-fn pids() -> Vec<i32> {
+pub(super) fn pids() -> Vec<i32> {
     let Ok(entries) = fs::read_dir("/proc") else {
         return Vec::new();
     };
@@ -135,7 +135,12 @@ pub(super) fn started_at(pid: i32) -> Option<u64> {
     Some(boot + Stat::read(pid)?.start_ticks / ticks_per_second())
 }
 
+pub(super) fn parent(pid: i32) -> Option<i32> {
+    Some(Stat::read(pid)?.parent)
+}
+
 struct Stat {
+    parent: i32,
     cpu_ticks: u64,
     /// Since the computer started.
     start_ticks: u64,
@@ -153,6 +158,7 @@ impl Stat {
         let numbers: Vec<_> = numbers.split_ascii_whitespace().collect();
         let number = |at: usize| numbers.get(at)?.parse::<u64>().ok();
         Some(Self {
+            parent: number(1)? as i32,
             cpu_ticks: number(11)? + number(12)?,
             start_ticks: number(19)?,
         })
@@ -239,6 +245,7 @@ mod tests {
         let numbers = "S 1 2 3 4 5 6 7 8 9 10 250 50 13 14 15 16 17 18 9000 20";
         let stat = Stat::parse(&format!("7 (a) b (c)) {numbers}")).unwrap();
         assert_eq!((stat.cpu_ticks, stat.start_ticks), (300, 9000));
+        assert_eq!(stat.parent, 1);
         assert!(Stat::parse("7 (a) S 1").is_none());
         assert!(Stat::parse("").is_none());
     }

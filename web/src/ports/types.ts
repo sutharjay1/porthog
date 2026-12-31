@@ -20,11 +20,23 @@ export interface Process {
   icon: string | null
   /** Percent of one core, so a busy process can pass 100. */
   cpu: number
-  /** Bytes. */
+  /** Seconds of work on one core since the process started. */
+  cpuTime: number
+  /** Bytes. Leaves out the child processes. */
   memory: number
+  children: Children
   /** Seconds. */
   uptime: number
   ports: Port[]
+}
+
+/** Every process that a process started, at any depth, added up. One of them
+ *  can listen on a port too, and then has a row of its own. */
+export interface Children {
+  pids: number[]
+  cpu: number
+  cpuTime: number
+  memory: number
 }
 
 export interface Port {

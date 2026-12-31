@@ -12,7 +12,7 @@ import { restoreTheme, ThemeButton } from "@/ports/theme"
 import { useSnapshot } from "@/ui/use-snapshot"
 
 function App() {
-  const { snapshot, stopped } = useSnapshot()
+  const { snapshot, history, stopped } = useSnapshot()
   const corners = useShape()
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-10 px-4 py-5 sm:px-8">
@@ -35,9 +35,9 @@ function App() {
             </p>
           )}
         </div>
-        {snapshot ? (
+        {snapshot && history ? (
           <div className={cn(stopped && "opacity-50")}>
-            <PortsView snapshot={snapshot} heading="h1" />
+            <PortsView snapshot={snapshot} history={history} heading="h1" />
           </div>
         ) : (
           !stopped && <Waiting />
