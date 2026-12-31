@@ -31,7 +31,10 @@ export function Details({
       className="flex flex-col gap-4 pb-2"
       style={{ fontVariationSettings: fontWeights.normal }}
     >
-      {actions && <Actions process={process} snapshot={snapshot} />}
+      {actions && (
+        // Another process must not start with the buttons of the last one.
+        <Actions key={process.pid} process={process} snapshot={snapshot} />
+      )}
       <Usage process={process} snapshot={snapshot} history={history} />
       <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2">
         <Network

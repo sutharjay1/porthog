@@ -1,8 +1,7 @@
-import { useEffect } from "react"
-
 import { Button } from "@/components/ui/button"
 import { Tooltip } from "@/components/ui/tooltip"
 import { icons } from "@/ports/icons"
+import { useShortcut } from "@/ports/shortcut"
 
 const KEY = "porthog-theme"
 
@@ -37,16 +36,7 @@ function toggle() {
 }
 
 export function ThemeButton() {
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return
-      const typing =
-        event.target instanceof HTMLElement && event.target.matches("input")
-      if (!typing && event.key.toLowerCase() === "d") toggle()
-    }
-    addEventListener("keydown", onKeyDown)
-    return () => removeEventListener("keydown", onKeyDown)
-  }, [])
+  useShortcut("d", toggle)
 
   return (
     <Tooltip content="Light or dark" shortcut="D" side="bottom">

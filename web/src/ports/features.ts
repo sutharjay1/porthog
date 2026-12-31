@@ -6,7 +6,7 @@ export const features = [
     id: "phone",
     title: "Open on phone",
     description:
-      "Adds a button to an open row that shows a QR code for your phone.",
+      "Adds a button to an open port that shows a QR code for your phone.",
   },
 ] as const
 

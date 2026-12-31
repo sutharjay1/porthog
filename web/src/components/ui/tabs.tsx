@@ -284,11 +284,14 @@ Tabs.displayName = "Tabs";
 interface TabsItemProps extends HTMLAttributes<HTMLButtonElement> {
   icon?: IconComponent;
   label: string;
+  /** Shows the icon alone. The label stays for screen readers, so give the
+   *  tab a Tooltip too. */
+  iconOnly?: boolean;
   index: number;
 }
 
 const TabsItem = forwardRef<HTMLButtonElement, TabsItemProps>(
-  ({ icon: Icon, label, index, className, ...props }, ref) => {
+  ({ icon: Icon, label, iconOnly = false, index, className, ...props }, ref) => {
     const internalRef = useRef<HTMLButtonElement | null>(null);
     // The collapsing label animates to a MEASURED layout width, not "auto":
     // framer resolves an "auto" target from the element's *visual*
@@ -392,7 +395,9 @@ const TabsItem = forwardRef<HTMLButtonElement, TabsItemProps>(
             )}
           />
         )}
-        {collapseLabel ? (
+        {iconOnly ? (
+          <span className="sr-only">{label}</span>
+        ) : collapseLabel ? (
           <AnimatePresence initial={false}>
             {showLabel && (
               <motion.span

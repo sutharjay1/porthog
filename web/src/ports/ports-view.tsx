@@ -12,9 +12,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Tabs, TabsItem } from "@/components/ui/tabs"
+import { Tabs, TabsItem, TabsPanel } from "@/components/ui/tabs"
 import { Tooltip } from "@/components/ui/tooltip"
 import { fontWeights } from "@/lib/font-weight"
+import type { IconComponent } from "@/lib/icon-context"
+import { KeyCap } from "@/lib/key-cap"
+import { useShape } from "@/lib/shape-context"
 import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
 import { Details } from "@/ports/details"
@@ -34,8 +37,22 @@ import {
   type Sort,
   type SortKey,
 } from "@/ports/order"
+import { PortGrid } from "@/ports/port-grid"
+import { OpenToNetwork, PortLink } from "@/ports/port-link"
 import { ProcessIcon } from "@/ports/process-icon"
-import type { Port, Process, Snapshot } from "@/ports/types"
+import { useShortcut } from "@/ports/shortcut"
+import type { Process, Snapshot } from "@/ports/types"
+import { readView, saveView, views, type View } from "@/ports/view"
+
+const viewTabs: Record<View, { label: string; icon: IconComponent }> = {
+  blocks: { label: "Blocks", icon: icons.blocks },
+  table: { label: "Table", icon: icons.table },
+}
+
+const measures = [
+  { key: "memory", label: "Memory" },
+  { key: "cpu", label: "CPU" },
+] as const
 
 const PORTS_SHOWN = 2
 const COLUMNS = 7
@@ -61,7 +78,7 @@ interface PortsViewProps {
   heading: "h1" | "h2"
   /** Off for sample data, where the ports lead nowhere. */
   links?: boolean
-  /** The list alone, without the headline, controls and lesser columns. */
+  /** The table alone, without the headline, controls and lesser columns. */
   simple?: boolean
 }
 
@@ -72,6 +89,7 @@ export function PortsView({
   links = true,
   simple = false,
 }: PortsViewProps) {
+  const [view, setView] = useState<View>(() => (simple ? "table" : readView()))
   const [group, setGroup] = useState(0)
   const [query, setQuery] = useState("")
   const [sort, setSort] = useState<Sort>({ key: "memory", descending: true })
@@ -80,7 +98,7 @@ export function PortsView({
   // reading could swap a row just before a click.
   const [held, setHeld] = useState<number[] | null>(null)
 
-  const table = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
 
   const { processes } = snapshot
   const grouped = useMemo(
@@ -111,7 +129,13 @@ export function PortsView({
     if (held) setHeld(sorted(processes, next).map(({ pid }) => pid))
   }
 
-  /** Goes to the row of another process, also when a filter hides it. */
+  function focus(pid: number) {
+    list.current
+      ?.querySelector<HTMLElement>(`[data-pid="${pid}"] [aria-expanded]`)
+      ?.focus()
+  }
+
+  /** Opens a process and goes to it, also when a filter hides it. */
   function show(pid: number) {
     flushSync(() => {
       setOpenPid(pid)
@@ -121,9 +145,14 @@ export function PortsView({
       }
     })
     // The button that was pressed is gone, so the focus moves along.
-    table.current
-      ?.querySelector<HTMLElement>(`[data-pid="${pid}"] [aria-expanded]`)
-      ?.focus()
+    focus(pid)
+    // The details of a block are under all the blocks, maybe out of sight.
+    list.current?.querySelector("[data-details]")?.scrollIntoView({
+      block: "nearest",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    })
   }
 
   const header = (
@@ -142,6 +171,92 @@ export function PortsView({
       {label}
     </SortHead>
   )
+
+  const empty = query
+    ? {
+        title: `Nothing matches “${query}”`,
+        description: "Try a port number, a project or a process name.",
+      }
+    : {
+        title: "No localhost ports in use",
+        description: "Start a server and it shows up here.",
+      }
+
+  const table = (
+    <div
+      className="tabular-nums max-sm:[&_:is(td,th)]:px-1.5 [&_tbody_tr[data-fluid-hover-index]]:cursor-pointer"
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") setHeld(rows.map(({ pid }) => pid))
+      }}
+      onPointerLeave={() => setHeld(null)}
+    >
+      <Table>
+        <TableHeader>
+          <TableRow>
+            {header("port", 0, "Port")}
+            <TableHead>Process</TableHead>
+            {header("memory", 1, "Memory")}
+            {header("cpu", 2, "CPU", "max-sm:hidden")}
+            {!simple && header("uptime", 3, "Uptime", "max-sm:hidden")}
+            {!simple && <TableHead className="max-md:hidden">PID</TableHead>}
+            <TableHead className="w-10">
+              <span className="sr-only">Details</span>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.length === 0 ? (
+            <TableEmpty
+              columns={COLUMNS}
+              title={empty.title}
+              description={empty.description}
+            />
+          ) : (
+            rows.map((process, index) => (
+              <ProcessRow
+                key={process.pid}
+                process={process}
+                snapshot={snapshot}
+                history={history}
+                index={index}
+                hot={process === hottest}
+                share={process.memory / mostMemory}
+                links={links}
+                simple={simple}
+                open={process.pid === openPid}
+                onOpen={show}
+                onToggle={() =>
+                  setOpenPid(process.pid === openPid ? null : process.pid)
+                }
+              />
+            ))
+          )}
+        </TableBody>
+      </Table>
+    </div>
+  )
+
+  const blocks =
+    rows.length === 0 ? (
+      <Empty {...empty} />
+    ) : (
+      <PortGrid
+        processes={rows}
+        measure={measure}
+        hottest={hottest}
+        snapshot={snapshot}
+        history={history}
+        links={links}
+        openPid={openPid}
+        onOpen={show}
+        onToggle={(pid) => {
+          if (pid !== openPid) return show(pid)
+          setOpenPid(null)
+          // The close button goes away with the details.
+          focus(pid)
+        }}
+      />
+    )
 
   return (
     <div className="flex flex-col gap-6">
@@ -179,97 +294,89 @@ export function PortsView({
                 <TabsItem key={label} index={index} label={label} icon={icon} />
               ))}
             </Tabs>
-            <div className="relative w-56 max-sm:w-full">
-              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground">
-                <icons.search size={16} />
-              </span>
-              <Input
-                type="search"
-                aria-label="Find a port, project or process"
-                placeholder="Find a port or project"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Escape") setQuery("")
+            <div className="flex items-center gap-3 max-sm:w-full">
+              <Search query={query} onChange={setQuery} />
+              <Tabs
+                selectedIndex={views.indexOf(view)}
+                onSelect={(index) => {
+                  setView(views[index])
+                  saveView(views[index])
                 }}
-                className="pl-9"
-              />
+                idPrefix="view"
+                aria-label="View"
+                className="shrink-0"
+              >
+                {views.map((id, index) => (
+                  <Tooltip key={id} content={viewTabs[id].label}>
+                    <TabsItem
+                      index={index}
+                      // The tooltip would give the tab an id of its own, and
+                      // the panel is named by this one.
+                      id={`view-tab-${index}`}
+                      iconOnly
+                      {...viewTabs[id]}
+                    />
+                  </Tooltip>
+                ))}
+              </Tabs>
             </div>
           </div>
         )}
 
-        <div
-          ref={table}
-          className="tabular-nums max-sm:[&_:is(td,th)]:px-1.5 [&_tbody_tr[data-fluid-hover-index]]:cursor-pointer"
-          onPointerEnter={(event) => {
-            if (event.pointerType === "mouse")
-              setHeld(rows.map(({ pid }) => pid))
-          }}
-          onPointerLeave={() => setHeld(null)}
-        >
-          <Table>
-            <TableHeader>
-              <TableRow>
-                {header("port", 0, "Port")}
-                <TableHead>Process</TableHead>
-                {header("memory", 1, "Memory")}
-                {header("cpu", 2, "CPU", "max-sm:hidden")}
-                {!simple && header("uptime", 3, "Uptime", "max-sm:hidden")}
-                {!simple && (
-                  <TableHead className="max-md:hidden">PID</TableHead>
-                )}
-                <TableHead className="w-10">
-                  <span className="sr-only">Details</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.length === 0 ? (
-                <TableEmpty
-                  columns={COLUMNS}
-                  title={
-                    query
-                      ? `Nothing matches “${query}”`
-                      : "No localhost ports in use"
-                  }
-                  description={
-                    query
-                      ? "Try a port number, a project or a process name."
-                      : "Start a server and it shows up here."
-                  }
-                />
-              ) : (
-                rows.map((process, index) => (
-                  <ProcessRow
-                    key={process.pid}
-                    process={process}
-                    snapshot={snapshot}
-                    history={history}
-                    index={index}
-                    hot={process === hottest}
-                    share={process.memory / mostMemory}
-                    links={links}
-                    simple={simple}
-                    open={process.pid === openPid}
-                    onOpen={show}
-                    onToggle={() =>
-                      setOpenPid(process.pid === openPid ? null : process.pid)
-                    }
-                  />
-                ))
-              )}
-            </TableBody>
-          </Table>
+        <div ref={list}>
+          {simple
+            ? table
+            : views.map((id, index) => (
+                <TabsPanel
+                  key={id}
+                  index={index}
+                  selectedIndex={views.indexOf(view)}
+                  idPrefix="view"
+                >
+                  {id === "table" ? table : blocks}
+                </TabsPanel>
+              ))}
         </div>
         {rows.length > 0 && (
-          <p
+          <div
             className={cn(
-              typeClass("caption"),
-              "px-3 text-muted-foreground tabular-nums"
+              "flex min-h-7 flex-wrap items-center justify-between gap-x-3 gap-y-2",
+              // In line with the text in the table, or the edge of the blocks.
+              view === "table" && "px-3"
             )}
           >
-            {`${count(ports, "port", "ports")} in ${count(rows.length, "process", "processes")}, using ${formatMemory(total)} of ${formatTotal(snapshot.totalMemory)}`}
-          </p>
+            <p
+              className={cn(
+                typeClass("caption"),
+                "text-muted-foreground tabular-nums"
+              )}
+            >
+              {`${count(ports, "port", "ports")} in ${count(rows.length, "process", "processes")}, using ${formatMemory(total)} of ${formatTotal(snapshot.totalMemory)}`}
+            </p>
+            {!simple && view === "blocks" && (
+              <div className="flex items-center gap-2">
+                <span
+                  className={cn(typeClass("caption"), "text-muted-foreground")}
+                >
+                  Size by
+                </span>
+                <Tabs
+                  size="compact"
+                  selectedIndex={measures.findIndex(
+                    ({ key }) => key === measure
+                  )}
+                  onSelect={(index) =>
+                    setSort({ key: measures[index].key, descending: true })
+                  }
+                  aria-label="Size by"
+                >
+                  {measures.map(({ key, label }, index) => (
+                    <TabsItem key={key} index={index} label={label} />
+                  ))}
+                </Tabs>
+              </div>
+            )}
+          </div>
         )}
         {snapshot.hidden.length > 0 && (
           <p
@@ -282,6 +389,68 @@ export function PortsView({
           </p>
         )}
       </div>
+    </div>
+  )
+}
+
+function Search({
+  query,
+  onChange,
+}: {
+  query: string
+  onChange: (query: string) => void
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  useShortcut("/", () => {
+    input.current?.focus()
+    // Typing replaces an earlier search.
+    input.current?.select()
+  })
+  return (
+    <div className="relative w-56 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1">
+      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground">
+        <icons.search size={16} />
+      </span>
+      <Input
+        ref={input}
+        type="search"
+        aria-label="Find a port, project or process"
+        aria-keyshortcuts="/"
+        placeholder="Find a port or project"
+        value={query}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") onChange("")
+        }}
+        className="peer pl-9 text-ellipsis"
+      />
+      {!query && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center peer-focus:hidden max-sm:hidden pointer-coarse:hidden"
+        >
+          <KeyCap>/</KeyCap>
+        </span>
+      )}
+    </div>
+  )
+}
+
+/** Stands where the blocks would be. The table has its own. */
+function Empty({ title, description }: { title: string; description: string }) {
+  const corners = useShape()
+  return (
+    <div
+      className={cn(
+        typeClass("body"),
+        corners.container,
+        "flex min-h-40 flex-col items-center justify-center gap-1 bg-hover px-3 py-4 text-center"
+      )}
+    >
+      <span style={{ fontVariationSettings: fontWeights.semibold }}>
+        {title}
+      </span>
+      <span className="text-muted-foreground">{description}</span>
     </div>
   )
 }
@@ -386,23 +555,12 @@ function ProcessRow({
         <TableCell className="whitespace-nowrap">
           <span className="flex items-center gap-1.5 text-foreground">
             {process.ports.slice(0, PORTS_SHOWN).map((port) => (
-              <PortNumber key={port.port} port={port} link={links} />
+              <PortLink key={port.port} port={port.port} link={links} />
             ))}
             {more > 0 && (
               <span className="text-muted-foreground">{`+${more}`}</span>
             )}
-            {reachable && (
-              <Tooltip content="Open to your network">
-                <span
-                  tabIndex={0}
-                  role="img"
-                  aria-label="Open to your network"
-                  className="text-muted-foreground max-sm:hidden"
-                >
-                  <icons.network size={14} />
-                </span>
-              </Tooltip>
-            )}
+            {reachable && <OpenToNetwork className="max-sm:hidden" />}
           </span>
         </TableCell>
         <TableCell className="w-full max-w-0">
@@ -485,20 +643,5 @@ function ProcessRow({
         </TableRow>
       )}
     </>
-  )
-}
-
-function PortNumber({ port: { port }, link }: { port: Port; link: boolean }) {
-  if (!link) return <span>{port}</span>
-  return (
-    <a
-      href={`http://localhost:${port}`}
-      target="_blank"
-      rel="noreferrer"
-      aria-label={`Open localhost:${port}`}
-      className="underline-offset-4 hover:underline focus-visible:underline"
-    >
-      {port}
-    </a>
   )
 }
