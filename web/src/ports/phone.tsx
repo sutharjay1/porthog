@@ -9,11 +9,13 @@ import { fontWeights } from "@/lib/font-weight"
 import { useShape } from "@/lib/shape-context"
 import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
-import { icons } from "@/ports/icons"
+import { icons, tinted } from "@/ports/icons"
 import { popupClass } from "@/ports/popup"
 import { QrCode } from "@/ports/qr-code"
 import { setTunnel, type Offer } from "@/ports/requests"
 import type { Process, Snapshot, Tunnel } from "@/ports/types"
+
+const phoneIcon = tinted(icons.phone, "text-tint-open")
 
 interface PhoneProps {
   process: Process
@@ -38,7 +40,7 @@ export function Phone({ process, snapshot, ports, offer, onLook }: PhoneProps) {
     <Popover.Root onOpenChange={(open) => open && onLook()}>
       <Popover.Trigger
         render={
-          <Button variant="tertiary" size="compact" leadingIcon={icons.phone}>
+          <Button variant="tertiary" size="compact" leadingIcon={phoneIcon}>
             Open on phone
           </Button>
         }

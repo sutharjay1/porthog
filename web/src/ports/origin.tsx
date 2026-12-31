@@ -1,5 +1,7 @@
 import { Fact, Facts } from "@/ports/facts"
 import { formatStart } from "@/ports/format"
+import { icons } from "@/ports/icons"
+import { RuntimeIcon } from "@/ports/process-icon"
 import type { Checkout, Process } from "@/ports/types"
 
 /** Where a process comes from. What Porthog could not find out is left out. */
@@ -13,10 +15,31 @@ export function Origin({ process }: { process: Process }) {
   if (!branch && !start && !script && !runtime) return null
   return (
     <Facts>
-      {branch && <Fact name="Branch">{branch}</Fact>}
-      {start && <Fact name="Started">{start}</Fact>}
-      {script && <Fact name="Script">{script}</Fact>}
-      {runtime && <Fact name="Runtime">{runtime}</Fact>}
+      {branch && (
+        <Fact name="Branch" icon={<icons.branch size={14} />}>
+          {branch}
+        </Fact>
+      )}
+      {start && (
+        <Fact name="Started" icon={<icons.time size={14} />}>
+          {start}
+        </Fact>
+      )}
+      {script && (
+        <Fact name="Script" icon={<icons.terminal size={14} />}>
+          {script}
+        </Fact>
+      )}
+      {runtime && (
+        <Fact
+          name="Runtime"
+          icon={
+            <RuntimeIcon name={process.origin.runtime?.name ?? ""} size={14} />
+          }
+        >
+          {runtime}
+        </Fact>
+      )}
     </Facts>
   )
 }

@@ -29,7 +29,14 @@ export function Network({ process, processes, onOpen }: NetworkProps) {
     <div className="flex min-w-0 flex-col gap-3">
       <Facts>
         {process.ports.map(({ port, addresses, open }, index) => (
-          <Fact key={port} name={port}>
+          <Fact
+            key={port}
+            name={port}
+            icon={
+              open ? <icons.network size={14} /> : <icons.private size={14} />
+            }
+            tint={open ? "text-tint-public" : "text-tint-private"}
+          >
             <p>{`${open ? "Open to your network" : "Only this computer"}, on ${addresses.join(" and ")}`}</p>
             <Connections
               use={process.network.ports[index]}
@@ -41,11 +48,19 @@ export function Network({ process, processes, onOpen }: NetworkProps) {
         ))}
         {/* The columns that a phone has no room for. */}
         {process.project && (
-          <Fact name="Project" className="sm:hidden">
+          <Fact
+            name="Project"
+            icon={<icons.folder size={14} />}
+            className="sm:hidden"
+          >
             {process.project}
           </Fact>
         )}
-        <Fact name="Uptime" className="sm:hidden">
+        <Fact
+          name="Uptime"
+          icon={<icons.time size={14} />}
+          className="sm:hidden"
+        >
           {formatUptime(process.uptime)}
         </Fact>
       </Facts>
@@ -134,11 +149,11 @@ function Warning({ ports }: { ports: PortUse[] }) {
     <div
       className={cn(
         corners.container,
-        "flex flex-col gap-2 bg-hover px-3 py-2.5"
+        "flex flex-col gap-2 bg-tint-public-soft px-3 py-2.5"
       )}
     >
       <p className="flex gap-2 text-foreground">
-        <span className="flex h-5 shrink-0 items-center">
+        <span className="flex h-5 shrink-0 items-center text-tint-public">
           <icons.network size={14} />
         </span>
         <span className="text-pretty">
@@ -148,7 +163,7 @@ function Warning({ ports }: { ports: PortUse[] }) {
         </span>
       </p>
       {addresses.length > 0 && (
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+        <div className="grid grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-2">
           {addresses.map(({ value, vpn }) => (
             <InputCopy
               key={value}

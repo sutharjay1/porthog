@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Tooltip } from "@/components/ui/tooltip"
+import type { IconComponent } from "@/lib/icon-context"
 import { cn } from "@/lib/utils"
 import { icons } from "@/ports/icons"
 
@@ -9,8 +10,18 @@ const SHOWN = 1500
 /** Long enough to read, and to type over. */
 const SHOWN_FAILED = 8000
 
+interface CopyButtonProps {
+  label: string
+  value: string
+  icon?: IconComponent
+}
+
 /** Copies a short text. Resting on it shows exactly what. */
-export function CopyButton({ label, value }: { label: string; value: string }) {
+export function CopyButton({
+  label,
+  value,
+  icon = icons.copy,
+}: CopyButtonProps) {
   const [result, setResult] = useState<"copied" | "failed" | null>(null)
   useEffect(() => {
     if (!result) return
@@ -36,7 +47,7 @@ export function CopyButton({ label, value }: { label: string; value: string }) {
         <Button
           variant="tertiary"
           size="compact"
-          leadingIcon={result === "copied" ? icons.copied : icons.copy}
+          leadingIcon={result === "copied" ? icons.copied : icon}
           onClick={copy}
         >
           {label}

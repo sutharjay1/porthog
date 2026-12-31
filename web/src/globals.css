@@ -35,6 +35,13 @@
 
 @theme inline {
   --color-hot: var(--hot);
+  --color-tint-open: var(--tint-open);
+  --color-tint-stop: var(--tint-stop);
+  --color-tint-public: var(--tint-public);
+  --color-tint-public-soft: var(--tint-public-soft);
+  --color-tint-private: var(--tint-private);
+  --color-tint-memory: var(--tint-memory);
+  --color-tint-cpu: var(--tint-cpu);
   --color-surface-1: var(--surface-1);
   --color-surface-2: var(--surface-2);
   --color-surface-3: var(--surface-3);
@@ -1528,14 +1535,29 @@ html.transitioning *::after {
   initial-value: 1;
 }
 
-/* Hot is the one colour of the product. It marks the port that uses the most
-   and nothing else. */
+/* Hot is the colour of the product. In the list it marks the port that uses
+   the most. The tints belong to an open row. Each has one meaning, and only
+   icons, lines and soft fills wear it, never text. */
 :root {
   --hot: #e8590c;
+  --tint-open: #2563eb;
+  --tint-stop: #dc2626;
+  --tint-public: #b45309;
+  --tint-public-soft: #fbf3e2;
+  --tint-private: #15803d;
+  --tint-memory: #7c3aed;
+  --tint-cpu: #0891b2;
 }
 
 .dark {
   --hot: #ff7a33;
+  --tint-open: #7aa7f8;
+  --tint-stop: #f58585;
+  --tint-public: #e5ae4d;
+  --tint-public-soft: #2b2417;
+  --tint-private: #6cc58b;
+  --tint-memory: #b09af5;
+  --tint-cpu: #5cc0d3;
 }
 
 html {

@@ -9,7 +9,7 @@ import {
 import { MenuItem } from "@/components/ui/menu-item"
 import { CopyButton } from "@/ports/copy-button"
 import { useFeature } from "@/ports/features"
-import { icons } from "@/ports/icons"
+import { icons, tinted } from "@/ports/icons"
 import { Phone } from "@/ports/phone"
 import {
   openFolder,
@@ -19,6 +19,12 @@ import {
   type Website,
 } from "@/ports/requests"
 import type { Process, Snapshot } from "@/ports/types"
+
+const opens = {
+  browser: tinted(icons.browser, "text-tint-open"),
+  folder: tinted(icons.folder, "text-tint-open"),
+}
+const stopIcon = tinted(icons.copy, "text-tint-stop")
 
 interface ActionsProps {
   process: Process
@@ -80,6 +86,7 @@ export function Actions({ process, snapshot }: ActionsProps) {
         <>
           <CopyButton
             label="Copy stop command"
+            icon={stopIcon}
             value={
               snapshot.system === "windows"
                 ? `taskkill /PID ${pid} /F`
@@ -100,7 +107,7 @@ function Browser({ websites }: { websites: Website[] }) {
       <Button
         variant="tertiary"
         size="compact"
-        leadingIcon={icons.browser}
+        leadingIcon={opens.browser}
         asChild
       >
         <a href={websites[0].url} target="_blank" rel="noreferrer">
@@ -115,7 +122,7 @@ function Browser({ websites }: { websites: Website[] }) {
           <Button
             variant="tertiary"
             size="compact"
-            leadingIcon={icons.browser}
+            leadingIcon={opens.browser}
             trailingIcon={icons.expand}
           >
             Open in browser
@@ -157,7 +164,7 @@ function Folder({ offer: { files, apps }, onOpen }: FolderProps) {
           <Button
             variant="tertiary"
             size="compact"
-            leadingIcon={icons.folder}
+            leadingIcon={opens.folder}
             trailingIcon={icons.expand}
           >
             Open folder

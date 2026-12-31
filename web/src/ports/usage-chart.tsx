@@ -8,6 +8,8 @@ import type { Reading } from "@/ports/history"
 
 interface UsageChartProps {
   name: string
+  /** The text colour that the line and the area under it take. */
+  tint: string
   readings: Reading[]
   value: (reading: Reading) => number
   format: (value: number) => string
@@ -24,6 +26,7 @@ interface UsageChartProps {
  *  in the place of the current one, so nothing moves or covers the line. */
 export function UsageChart({
   name,
+  tint,
   readings,
   value,
   format,
@@ -98,7 +101,7 @@ export function UsageChart({
           aria-hidden
           viewBox="0 0 1 1"
           preserveAspectRatio="none"
-          className={cn(corners.bg, "absolute inset-0 size-full")}
+          className={cn(corners.bg, tint, "absolute inset-0 size-full")}
         >
           {unbroken(readings).map((part) => {
             const line = part.map((reading) => `${x(reading)} ${y(reading)}`)
@@ -106,14 +109,14 @@ export function UsageChart({
               <g key={part[0].at}>
                 <path
                   d={`M${x(part[0])} 1L${line.join("L")}L${x(part[part.length - 1])} 1Z`}
-                  className="fill-foreground/8"
+                  className="fill-current/12"
                 />
                 <path
                   d={`M${line.join("L")}`}
                   vectorEffect="non-scaling-stroke"
                   strokeLinejoin="round"
                   strokeLinecap="round"
-                  className="fill-none stroke-muted-foreground stroke-[1.5]"
+                  className="fill-none stroke-current stroke-[1.5]"
                 />
               </g>
             )
@@ -126,7 +129,10 @@ export function UsageChart({
             style={{ left: `${x(shown) * 100}%` }}
           >
             <span
-              className="absolute left-1/2 size-2 -translate-1/2 rounded-full bg-foreground ring-2 ring-background"
+              className={cn(
+                "absolute left-1/2 size-2 -translate-1/2 rounded-full bg-current ring-2 ring-background",
+                tint
+              )}
               style={{ top: `${y(shown) * 100}%` }}
             />
           </span>
