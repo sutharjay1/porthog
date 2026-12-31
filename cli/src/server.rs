@@ -19,7 +19,7 @@ const TIMEOUT: Duration = Duration::from_secs(5);
 const LARGEST_REQUEST: u64 = 32 * 1024;
 
 /// More than any button of the page sends.
-const LARGEST_BODY: usize = 1024;
+const LARGEST_BODY: u64 = 1024;
 
 const FILES: &[(&str, &str, &[u8])] = &[
     (
@@ -124,6 +124,11 @@ fn answer(
             _ => {}
         }
     }
+    // Read even what is refused. Closing with something unread drops the
+    // connection, and the page may never see the answer.
+    let mut body = Vec::new();
+    let length = length.parse().unwrap_or(0);
+    reader.take(length).read_to_end(&mut body)?;
 
     let mut words = first.split(' ');
     let (method, target) = (
@@ -150,12 +155,9 @@ fn answer(
                 b"Only Porthog's own page can do this.",
             );
         }
-        let length = length.parse().unwrap_or(0);
         if length > LARGEST_BODY {
             return send(&stream, "413 Content Too Large", text, b"Too large");
         }
-        let mut body = vec![0; length];
-        reader.read_exact(&mut body)?;
         let result = match path {
             "/api/open" => press(&body, actions::open),
             "/api/tunnel" => press(&body, |request| actions::tunnel(tunnels, request)),
