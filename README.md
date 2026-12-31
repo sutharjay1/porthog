@@ -63,7 +63,8 @@ history stays in the page and is gone when you close it.
 An open row also has buttons:
 
 - **Open in browser**, for a port that is a website.
-- **Open on phone** shows a QR code with your network address, for a phone on the
+- **Open on phone** is off until you turn it on in the settings, next to the theme
+  button. It shows a QR code with your network address, for a phone on the
   same Wi-Fi. The code is drawn on your own system. For a phone elsewhere, it can
   make a [public link](#public-links).
 - **Open folder** in Finder, Files or File Explorer, or in a terminal or editor

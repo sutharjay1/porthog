@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dropdown"
 import { MenuItem } from "@/components/ui/menu-item"
 import { CopyButton } from "@/ports/copy-button"
+import { useFeature } from "@/ports/features"
 import { icons } from "@/ports/icons"
 import { Phone } from "@/ports/phone"
 import {
@@ -28,6 +29,7 @@ interface ActionsProps {
  *  none of them moves under the pointer. */
 export function Actions({ process, snapshot }: ActionsProps) {
   const { pid } = process
+  const phone = useFeature("phone")
   const [offer, setOffer] = useState<Offer | null>(null)
   const [websites, setWebsites] = useState<Website[]>([])
   const [problem, setProblem] = useState<string | null>(null)
@@ -53,7 +55,7 @@ export function Actions({ process, snapshot }: ActionsProps) {
   return (
     <div className="flex min-h-7 flex-wrap items-center gap-1.5">
       {websites.length > 0 && <Browser websites={websites} />}
-      {offer && websites.length > 0 && (
+      {phone && offer && websites.length > 0 && (
         <Phone
           process={process}
           snapshot={snapshot}

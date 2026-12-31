@@ -10,6 +10,7 @@ import { useShape } from "@/lib/shape-context"
 import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
 import { icons } from "@/ports/icons"
+import { popupClass } from "@/ports/popup"
 import { QrCode } from "@/ports/qr-code"
 import { setTunnel, type Offer } from "@/ports/requests"
 import type { Process, Snapshot, Tunnel } from "@/ports/types"
@@ -53,7 +54,7 @@ export function Phone({ process, snapshot, ports, offer, onLook }: PhoneProps) {
           <Popover.Popup
             ref={popup}
             initialFocus={popup}
-            className="origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-out outline-none data-ending-style:scale-98 data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:scale-96 data-starting-style:opacity-0 motion-reduce:transition-none"
+            className={popupClass}
           >
             <Elevated
               offset={2}

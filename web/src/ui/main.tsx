@@ -9,6 +9,7 @@ import { Logo } from "@/ports/logo"
 import { PortsView } from "@/ports/ports-view"
 import { Providers } from "@/ports/providers"
 import { PublicLinks } from "@/ports/public-links"
+import { SettingsButton } from "@/ports/settings"
 import { restoreTheme, ThemeButton } from "@/ports/theme"
 import { useSnapshot } from "@/ui/use-snapshot"
 
@@ -19,7 +20,10 @@ function App() {
     <div className="mx-auto flex max-w-5xl flex-col gap-10 px-4 py-5 sm:px-8">
       <header className="flex items-center justify-between">
         <Logo />
-        <ThemeButton />
+        <div className="flex items-center gap-1">
+          <ThemeButton />
+          <SettingsButton tunnels={snapshot?.tunnels} />
+        </div>
       </header>
       <main className="flex flex-col gap-6">
         <div role="status" className="empty:hidden">
