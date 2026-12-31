@@ -45,7 +45,7 @@ The [changelog](CHANGELOG.md) lists what is new in each release.
 | Command | What it does |
 | --- | --- |
 | `porthog` | Lists every port in use, largest memory first |
-| `porthog ui` | Opens the same list in your browser |
+| `porthog ui` | Shows the same ports in your browser, as blocks or as a table |
 | `porthog 3000` | Shows what runs on one port |
 | `porthog --sort cpu` | Sorts by `memory`, `cpu` or `port` |
 | `porthog --dev` | Leaves out the system and installed apps |
@@ -54,13 +54,19 @@ The [changelog](CHANGELOG.md) lists what is new in each release.
 A process that listens on several ports takes one row, so its memory counts
 once. CPU is a share of one core, so a busy process can pass 100%.
 
-The browser view shows the logo of each tool and, on a Mac, the icon of each
-app. Click a row for its folder, its full command and who can reach the port. It
+The browser view opens with blocks. The bigger the block, the more memory the
+process takes, and the largest is orange. **Size by** changes that to CPU. A very
+small process gets a block that is still large enough to press. **Blocks** and
+**Table** next to the search field switch the view, and your browser remembers
+which one you picked.
+
+The table shows the logo of each tool and, on a Mac, the icon of each app. Click
+a block or a row for its folder, its full command and who can reach the port. It
 also draws the memory and CPU since you opened the page, says how long the
 process has been idle, and adds up the memory of its child processes. That
 history stays in the page and is gone when you close it.
 
-An open row also has buttons:
+An open block or row also has buttons:
 
 - **Open in browser**, for a port that is a website.
 - **Open on phone** is off until you turn it on in the settings, next to the theme
@@ -71,17 +77,17 @@ An open row also has buttons:
   that you have installed.
 - **Copy stop command** and **Copy PID** only copy. You run the command yourself.
 
-For a dev server, the row also says which git branch it runs on, what started it
+For a dev server, it also says which git branch it runs on, what started it
 and when, and its script and runtime, such as `pnpm dev` and Node.js 22.24.0.
 Porthog leaves out what it cannot tell.
 
-The row counts the open connections to each port and links to the other ports of
+It counts the open connections to each port and links to the other ports of
 the same project. When a port is open to your network, it shows the addresses
 other devices can try, unless a firewall blocks them.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/ui-dark.png">
-  <img src="docs/ui-light.png" alt="The browser view with example data. The row of port 3000 is open and shows its folder and command">
+  <img src="docs/ui-light.png" alt="The browser view with example data. Each process is a block, and port 3000 is the largest">
 </picture>
 
 ## What it can see
