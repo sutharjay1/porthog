@@ -20,6 +20,7 @@ import { useShape } from "@/lib/shape-context"
 import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
 import { Details } from "@/ports/details"
+import { useFeature } from "@/ports/features"
 import {
   count,
   formatCpu,
@@ -40,7 +41,7 @@ import { PortGrid } from "@/ports/port-grid"
 import { OpenToNetwork, PortLink } from "@/ports/port-link"
 import { ProcessIcon } from "@/ports/process-icon"
 import type { Process, Snapshot } from "@/ports/types"
-import { readView, saveView, views, type View } from "@/ports/view"
+import { views, type View } from "@/ports/view"
 
 const viewTabs: Record<View, { label: string; icon: IconComponent }> = {
   blocks: { label: "Blocks", icon: icons.blocks },
@@ -87,7 +88,14 @@ export function PortsView({
   links = true,
   simple = false,
 }: PortsViewProps) {
-  const [view, setView] = useState<View>(() => (simple ? "table" : readView()))
+  // The settings say which view opens. The toggle only changes it for now.
+  const first: View = useFeature("blocks") && !simple ? "blocks" : "table"
+  const [view, setView] = useState(first)
+  const [lastFirst, setLastFirst] = useState(first)
+  if (first !== lastFirst) {
+    setLastFirst(first)
+    setView(first)
+  }
   const [group, setGroup] = useState(0)
   const [query, setQuery] = useState("")
   const [sort, setSort] = useState<Sort>({ key: "memory", descending: true })
@@ -311,10 +319,7 @@ export function PortsView({
               </div>
               <Tabs
                 selectedIndex={views.indexOf(view)}
-                onSelect={(index) => {
-                  setView(views[index])
-                  saveView(views[index])
-                }}
+                onSelect={(index) => setView(views[index])}
                 idPrefix="view"
                 aria-label="View"
                 className="shrink-0"
