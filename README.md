@@ -9,7 +9,7 @@ Find the dev server hogging your system. Porthog is a command for macOS, Linux
 and Windows that shows every localhost port, what runs on it and how much memory
 it takes. Look in the terminal or in your browser.
 
-![Localhost ports drawn as blocks. Port 3000 takes the most memory](web/public/og.png)
+![The Porthog logo and name on white](web/public/og.png)
 
 ## Install
 
