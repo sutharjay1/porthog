@@ -1,4 +1,5 @@
-import { useId, useMemo, useState, type ReactNode } from "react"
+import { useId, useMemo, useRef, useState, type ReactNode } from "react"
+import { flushSync } from "react-dom"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -79,6 +80,8 @@ export function PortsView({
   // reading could swap a row just before a click.
   const [held, setHeld] = useState<number[] | null>(null)
 
+  const table = useRef<HTMLDivElement>(null)
+
   const { processes } = snapshot
   const grouped = useMemo(
     () => processes.filter(groups[group].keep),
@@ -106,6 +109,21 @@ export function PortsView({
     }
     setSort(next)
     if (held) setHeld(sorted(processes, next).map(({ pid }) => pid))
+  }
+
+  /** Goes to the row of another process, also when a filter hides it. */
+  function show(pid: number) {
+    flushSync(() => {
+      setOpenPid(pid)
+      if (!rows.some((process) => process.pid === pid)) {
+        setGroup(0)
+        setQuery("")
+      }
+    })
+    // The button that was pressed is gone, so the focus moves along.
+    table.current
+      ?.querySelector<HTMLElement>(`[data-pid="${pid}"] [aria-expanded]`)
+      ?.focus()
   }
 
   const header = (
@@ -181,6 +199,7 @@ export function PortsView({
         )}
 
         <div
+          ref={table}
           className="tabular-nums max-sm:[&_:is(td,th)]:px-1.5 [&_tbody_tr[data-fluid-hover-index]]:cursor-pointer"
           onPointerEnter={(event) => {
             if (event.pointerType === "mouse")
@@ -232,6 +251,7 @@ export function PortsView({
                     links={links}
                     simple={simple}
                     open={process.pid === openPid}
+                    onOpen={show}
                     onToggle={() =>
                       setOpenPid(process.pid === openPid ? null : process.pid)
                     }
@@ -329,6 +349,7 @@ interface ProcessRowProps {
   links: boolean
   simple: boolean
   open: boolean
+  onOpen: (pid: number) => void
   onToggle: () => void
 }
 
@@ -342,6 +363,7 @@ function ProcessRow({
   links,
   simple,
   open,
+  onOpen,
   onToggle,
 }: ProcessRowProps) {
   const details = useId()
@@ -352,6 +374,7 @@ function ProcessRow({
     <>
       <TableRow
         index={index}
+        data-pid={process.pid}
         data-open={open ? "row" : undefined}
         // The button at the end does the same for the keyboard.
         onClick={(event) => {
@@ -451,7 +474,12 @@ function ProcessRow({
       {open && (
         <TableRow id={details} data-open="details">
           <TableCell colSpan={COLUMNS} className="max-w-0">
-            <Details process={process} snapshot={snapshot} history={history} />
+            <Details
+              process={process}
+              snapshot={snapshot}
+              history={history}
+              onOpen={onOpen}
+            />
           </TableCell>
         </TableRow>
       )}

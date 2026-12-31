@@ -126,6 +126,15 @@ export const sample: Snapshot = {
         git: null,
         ...origin,
       },
+      network: {
+        ports: ports.map((port) => ({
+          port,
+          connections: 0,
+          outside: 0,
+          reachable: open ? [{ host: "192.168.1.20", vpn: false }] : [],
+        })),
+        related: [],
+      },
     })
   ),
 }
