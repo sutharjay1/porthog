@@ -1,6 +1,6 @@
 [package]
 name = "porthog"
-version = "0.7.0"
+version = "0.8.0"
 edition = "2024"
 rust-version = "1.88"
 description = "See every localhost port in use, and the memory and CPU behind it"
@@ -12,6 +12,7 @@ publish = false
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = { version = "0.11", default-features = false }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

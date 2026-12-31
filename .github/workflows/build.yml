@@ -50,6 +50,8 @@ jobs:
           cargo build --release --locked --manifest-path cli/Cargo.toml
       - name: Try the real program
         run: python3 scripts/check.py "$PROGRAM"
+      - name: Try to upgrade it
+        run: python3 scripts/check-upgrade.py "$PROGRAM"
       - name: Pack
         run: scripts/pack.sh "$PROGRAM" ${{ matrix.name }}
       - name: Try the installer

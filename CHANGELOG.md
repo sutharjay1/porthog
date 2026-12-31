@@ -4,6 +4,26 @@ New in Porthog, newest first. The page at
 [porthog.dev/changelog](https://porthog.dev/changelog) is made from this file.
 [CONTRIBUTING.md](CONTRIBUTING.md#changelog) shows how to add a release.
 
+## 0.8.0: Upgrade with one command
+
+2026-12-31
+
+`porthog upgrade` replaces Porthog with the newest version. It works on macOS,
+Linux and Windows.
+
+Version 0.7.0 and older do not have this command yet. To get it, run the install
+line from [porthog.dev](https://porthog.dev) one more time.
+
+- **Safe.** Porthog checks the download and starts the new version once before it
+  replaces the old one. If anything goes wrong, you keep the version you have.
+- **Clear.** It tells you when you already have the newest version, when there is no
+  network, and what to run when you may not change the folder.
+- **Private.** Porthog asks porthog.dev for a new version only when you run this
+  command, and sends nothing about you or your ports. There are still no
+  automatic update checks.
+- **Installing right after a release.** The install line no longer fails when a
+  server still holds the previous download.
+
 ## 0.7.0: Your ports as blocks
 
 2026-12-31

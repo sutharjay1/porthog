@@ -15,7 +15,7 @@ const day = new Intl.DateTimeFormat("en-US", {
 export function Changelog() {
   return (
     <Frame current="changelog">
-      <section className="flex flex-col gap-3 text-center">
+      <section className="flex flex-col gap-3">
         <h1
           className="text-[length:clamp(2.25rem,6vw,3.25rem)] leading-[1.06]"
           style={{ fontVariationSettings: fontWeights.semibold }}

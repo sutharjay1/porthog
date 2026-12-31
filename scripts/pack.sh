@@ -16,5 +16,7 @@ case $2 in
     COPYFILE_DISABLE=1 tar -czf "$out/$file" -C "$(dirname "$program")" porthog
     ;;
 esac
+# porthog upgrade reads this one.
+sed -n 's/^version = "\(.*\)"/\1/p' "$(dirname "$0")/../cli/Cargo.toml" | head -1 >"$out/version.txt"
 cd "$out"
 if command -v sha256sum >/dev/null; then sha256sum "$file"; else shasum -a 256 "$file"; fi >"$file.sha256"

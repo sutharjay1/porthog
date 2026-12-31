@@ -30,7 +30,9 @@ irm https://porthog.dev/install.ps1 | iex
 This puts one file, `porthog.exe`, in `%LOCALAPPDATA%\Programs\Porthog` and adds
 that folder to your Path.
 
-To update Porthog, run the same line again. To remove it, delete that file.
+To update Porthog, run `porthog upgrade`. Version 0.7.0 and older do not have that
+command yet, so run the install line once more there. To remove Porthog, delete
+that file.
 
 | System | Processors |
 | --- | --- |
@@ -50,6 +52,7 @@ The [changelog](CHANGELOG.md) lists what is new in each release.
 | `porthog --sort cpu` | Sorts by `memory`, `cpu` or `port` |
 | `porthog --dev` | Leaves out the system and installed apps |
 | `porthog --json` | Prints the list for a script |
+| `porthog upgrade` | Replaces Porthog with the newest version |
 
 A process that listens on several ports takes one row, so its memory counts
 once. CPU is a share of one core, so a busy process can pass 100%.
@@ -96,7 +99,8 @@ other devices can try, unless a firewall blocks them.
 Porthog never stops or changes a process. It starts another program only when
 you press a button for it: your browser, the app you open a folder in, or
 `cloudflared` for a public link. `porthog ui` also opens your browser when it
-starts, unless you add `--no-open`.
+starts, unless you add `--no-open`. `porthog upgrade` uses the `curl` and `tar` of
+your system.
 
 The browser view answers your own computer only, on port 7678 or on a free
 port when that one is taken.
@@ -126,9 +130,14 @@ more, before a new link works.
 ## Privacy
 
 Porthog collects nothing. The command and `porthog ui` have no analytics, no
-telemetry and no update checks. Your ports, projects and commands never leave
+telemetry and no automatic update checks. Your ports, projects and commands never leave
 your system, with one exception that you turn on yourself: a
 [public link](#public-links) sends the traffic of one port through Cloudflare.
+
+Porthog looks for a new version only when you run `porthog upgrade`. That asks
+porthog.dev for the newest version number and downloads the file for your system
+and processor, as the install line does. It sends nothing about you or your ports.
+As with any download, the server sees your IP address.
 
 The website, [porthog.dev](https://porthog.dev), is separate. It
 counts visits and clicks on its copy buttons with [Kobbe](https://kobbe.io),
@@ -160,6 +169,7 @@ cd web && npm install
 | `npm run dev` in `web` | Serves the website |
 | `npm run build:ui` in `web` | Builds the browser view into `cli/ui` |
 | `scripts/check.py <program>` | Tries a built command against real servers |
+| `scripts/check-upgrade.py <program>` | Tries `porthog upgrade` against a local copy of the website |
 | `scripts/build.sh` | Builds the browser view, the command and the website |
 | `scripts/deploy.sh` | Puts the website and the released downloads online |
 

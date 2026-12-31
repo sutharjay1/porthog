@@ -12,6 +12,7 @@ mod print;
 mod scan;
 mod server;
 mod system;
+mod upgrade;
 
 use std::io::{self, IsTerminal, Write};
 use std::process::ExitCode;
@@ -34,6 +35,8 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    #[cfg(windows)]
+    upgrade::remove_old_copy();
     match command {
         Command::Help => write_out(HELP),
         Command::Version => write_out(concat!("porthog ", env!("CARGO_PKG_VERSION"), "\n")),
@@ -85,6 +88,18 @@ fn main() -> ExitCode {
             }
         }
         Command::Ui { port, open } => return ui(port, open),
+        Command::Upgrade => {
+            if let Err(why) = upgrade::run() {
+                eprintln!(
+                    "{why}\nYou still have Porthog {}.",
+                    env!("CARGO_PKG_VERSION")
+                );
+                return ExitCode::FAILURE;
+            }
+            if server::is_running(DEFAULT_PORT) {
+                println!("Stop porthog ui and start it again to use the new version there.");
+            }
+        }
     }
     ExitCode::SUCCESS
 }
