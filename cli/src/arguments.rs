@@ -11,6 +11,7 @@ Usage
   porthog              List the ports in use, largest memory first
   porthog <port>       Show what runs on one port
   porthog ui           Open the list in your browser and keep it current
+  porthog upgrade      Replace this version of Porthog with the newest one
 
 Options for the list
   --sort <column>       memory, cpu or port
@@ -34,6 +35,7 @@ pub enum Command {
     List { sort: Sort, dev: bool, json: bool },
     Show { port: u16, json: bool },
     Ui { port: Option<u16>, open: bool },
+    Upgrade,
 }
 
 pub fn parse(arguments: impl IntoIterator<Item = String>) -> Result<Command, String> {
@@ -80,11 +82,15 @@ pub fn parse(arguments: impl IntoIterator<Item = String>) -> Result<Command, Str
     }
 
     let ui = target.as_deref() == Some("ui");
-    let wrong = if ui {
-        [(sort.is_some(), "--sort"), (dev, "--dev"), (json, "--json")]
-            .into_iter()
-            .find(|(used, _)| *used)
-            .map(|(_, name)| format!("{name} does not work with porthog ui."))
+    let upgrade = target.as_deref() == Some("upgrade");
+    let for_list = [(sort.is_some(), "--sort"), (dev, "--dev"), (json, "--json")]
+        .into_iter()
+        .find(|(used, _)| *used);
+    let wrong = if let (true, Some((_, name))) = (ui || upgrade, for_list) {
+        let command = if ui { "ui" } else { "upgrade" };
+        Some(format!("{name} does not work with porthog {command}."))
+    } else if ui {
+        None
     } else if page_port.is_some() || !open {
         Some("--port and --no-open only work with porthog ui.".to_string())
     } else if target.is_some() && (sort.is_some() || dev) {
@@ -101,6 +107,7 @@ pub fn parse(arguments: impl IntoIterator<Item = String>) -> Result<Command, Str
             port: page_port,
             open,
         }),
+        _ if upgrade => Ok(Command::Upgrade),
         Some(target) => Ok(Command::Show {
             port: port(target.trim_start_matches(':'))?,
             json,
@@ -159,6 +166,7 @@ mod tests {
             })
         );
         assert_eq!(run("ui --help"), Ok(Command::Help));
+        assert_eq!(run("upgrade"), Ok(Command::Upgrade));
     }
 
     #[test]
@@ -174,6 +182,9 @@ mod tests {
             ("--port 9000", "only work with porthog ui"),
             ("ui --json", "does not work with porthog ui"),
             ("--dev=yes", "does not take a value"),
+            ("upgrade --json", "does not work with porthog upgrade"),
+            ("upgrade --no-open", "only work with porthog ui"),
+            ("upgrade 0.8.0", "Did not expect 0.8.0"),
         ] {
             let message = run(text).unwrap_err();
             assert!(message.contains(part), "{text}: {message}");

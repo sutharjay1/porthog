@@ -21,10 +21,11 @@
   $temp = Join-Path ([IO.Path]::GetTempPath()) "porthog-$([Guid]::NewGuid())"
   New-Item -ItemType Directory -Path $temp | Out-Null
   try {
-    foreach ($name in $file, "$file.sha256") {
-      Invoke-WebRequest "$site/download/$name" -OutFile "$temp\$name" -UseBasicParsing
-    }
+    Invoke-WebRequest "$site/download/$file.sha256" -OutFile "$temp\$file.sha256" -UseBasicParsing
     $expected = (Get-Content "$temp\$file.sha256" -Raw).Substring(0, 64)
+    # After a release, a server on the way can still hold the last download. It
+    # has none under an address with the new checksum.
+    Invoke-WebRequest "$site/download/${file}?sha256=$expected" -OutFile "$temp\$file" -UseBasicParsing
     if ((Get-FileHash "$temp\$file" -Algorithm SHA256).Hash -ne $expected) {
       throw 'The download is damaged. Run the command again.'
     }
