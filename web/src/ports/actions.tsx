@@ -7,6 +7,8 @@ import {
   DropdownTrigger,
 } from "@/components/ui/dropdown"
 import { MenuItem } from "@/components/ui/menu-item"
+import { useShape } from "@/lib/shape-context"
+import { cn } from "@/lib/utils"
 import { CopyButton } from "@/ports/copy-button"
 import { useFeature } from "@/ports/features"
 import { icons, tinted } from "@/ports/icons"
@@ -26,6 +28,8 @@ const opens = {
 }
 const stopIcon = tinted(icons.copy, "text-tint-stop")
 
+const row = "flex flex-wrap content-start items-center gap-1.5"
+
 interface ActionsProps {
   process: Process
   snapshot: Snapshot
@@ -39,6 +43,8 @@ export function Actions({ process, snapshot }: ActionsProps) {
   const [offer, setOffer] = useState<Offer | null>(null)
   const [websites, setWebsites] = useState<Website[]>([])
   const [problem, setProblem] = useState<string | null>(null)
+  // The placeholders leave the page once they have faded out.
+  const [waiting, setWaiting] = useState(true)
   const ports = process.ports.map(({ port }) => port).join()
 
   useEffect(() => {
@@ -49,8 +55,11 @@ export function Actions({ process, snapshot }: ActionsProps) {
         setOffer(offer)
         setWebsites(websites)
       })
-      // The page says so itself when Porthog has stopped.
-      .catch(() => {})
+      // The page says so itself when Porthog has stopped. The placeholders must
+      // not stay, because nothing is coming.
+      .catch(() => {
+        if (current) setWaiting(false)
+      })
     return () => {
       current = false
     }
@@ -58,10 +67,11 @@ export function Actions({ process, snapshot }: ActionsProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pid, ports])
 
-  return (
-    <div className="flex min-h-7 flex-wrap items-center gap-1.5">
+  const folder = Boolean(process.folder && process.folder !== "/")
+  const buttons = offer && (
+    <div className={row}>
       {websites.length > 0 && <Browser websites={websites} />}
-      {phone && offer && websites.length > 0 && (
+      {phone && websites.length > 0 && (
         <Phone
           process={process}
           snapshot={snapshot}
@@ -74,7 +84,7 @@ export function Actions({ process, snapshot }: ActionsProps) {
           }
         />
       )}
-      {offer && process.folder && process.folder !== "/" && (
+      {folder && (
         <Folder
           offer={offer}
           onOpen={async (app) =>
@@ -82,21 +92,58 @@ export function Actions({ process, snapshot }: ActionsProps) {
           }
         />
       )}
-      {offer && (
-        <>
-          <CopyButton
-            label="Copy stop command"
-            icon={stopIcon}
-            value={
-              snapshot.system === "windows"
-                ? `taskkill /PID ${pid} /F`
-                : `kill ${pid}`
-            }
-          />
-          <CopyButton label="Copy PID" value={`${pid}`} />
-        </>
-      )}
+      <CopyButton
+        label="Copy stop command"
+        icon={stopIcon}
+        value={
+          snapshot.system === "windows"
+            ? `taskkill /PID ${pid} /F`
+            : `kill ${pid}`
+        }
+      />
+      <CopyButton label="Copy PID" value={`${pid}`} />
       <span role="status">{problem}</span>
+    </div>
+  )
+
+  return (
+    <div
+      className="reveal-swap min-h-7"
+      aria-busy={waiting && !offer}
+      onAnimationEnd={(event) => {
+        if (event.animationName === "reveal-out") setWaiting(false)
+      }}
+    >
+      {waiting && (
+        <Placeholders website={process.group === "dev"} folder={folder} />
+      )}
+      {buttons}
+    </div>
+  )
+}
+
+/** Stands where the buttons will be, each as wide as its button. Most dev
+ *  servers have a website, and most apps do not. */
+function Placeholders({
+  website,
+  folder,
+}: {
+  website: boolean
+  folder: boolean
+}) {
+  const corners = useShape()
+  const widths = [website && "w-33", folder && "w-30", "w-39", "w-23"].filter(
+    (width) => width !== false
+  )
+  return (
+    <div aria-hidden className={row}>
+      {widths.map((width) => (
+        <span
+          key={width}
+          data-slot="skeleton"
+          className={cn(corners.button, "h-7 bg-active", width)}
+        />
+      ))}
     </div>
   )
 }
