@@ -58,9 +58,16 @@ interface CopyLabelProps {
   status: Status
   idle: string
   iconSize?: number
+  /** Puts the icon after the label. */
+  iconLast?: boolean
 }
 
-function CopyLabel({ status, idle, iconSize = 16 }: CopyLabelProps) {
+function CopyLabel({
+  status,
+  idle,
+  iconSize = 16,
+  iconLast = false,
+}: CopyLabelProps) {
   const icons = useIcons()
   const faces = {
     idle: { icon: icons.copy, label: idle },
@@ -77,8 +84,9 @@ function CopyLabel({ status, idle, iconSize = 16 }: CopyLabelProps) {
           aria-hidden={key !== status}
           className="col-start-1 row-start-1 flex items-center justify-center gap-1.5 aria-hidden:invisible"
         >
-          <Icon size={iconSize} />
+          {!iconLast && <Icon size={iconSize} />}
           {label}
+          {iconLast && <Icon size={iconSize} />}
         </span>
       ))}
     </span>
@@ -89,11 +97,8 @@ export function CopyInstall() {
   const { status, copy } = useCopyCommand()
   return (
     <>
-      <Button
-        onClick={() => copy(visitorSystem())}
-        aria-label="Copy install command"
-      >
-        <CopyLabel status={status} idle="Copy install command" />
+      <Button onClick={() => copy(visitorSystem())} aria-label="Copy command">
+        <CopyLabel status={status} idle="Copy command" iconLast />
       </Button>
       <Announce status={status} />
     </>
