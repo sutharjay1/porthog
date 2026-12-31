@@ -479,6 +479,7 @@ function ProcessRow({
               snapshot={snapshot}
               history={history}
               onOpen={onOpen}
+              actions={links}
             />
           </TableCell>
         </TableRow>

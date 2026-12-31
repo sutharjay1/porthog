@@ -1,28 +1,48 @@
+import { createElement } from "react"
+
 import {
   AppWindow,
   ArrowDown,
   ArrowUp,
+  ArrowUpRight,
+  Check,
+  ChartPie,
   ChevronDown,
+  Clock,
   Cloud,
   CodeXml,
+  Copy,
   Database,
   EthernetPort,
   Eye,
+  FolderOpen,
+  GitBranch,
   Globe,
   Info,
+  Layers,
   Lock,
   Moon,
+  QrCode,
   Search,
   Server,
+  Settings,
   Sun,
   Terminal,
   Bin,
 } from "@keyline-icons/react"
 
+import type { IconComponent } from "@/lib/icon-context"
 import { keyline } from "@/lib/icons-keyline"
+import { cn } from "@/lib/utils"
 import type { Process } from "@/ports/types"
 
 export const icons = {
+  branch: keyline(GitBranch),
+  browser: keyline(ArrowUpRight),
+  copied: keyline(Check),
+  copy: keyline(Copy),
+  folder: keyline(FolderOpen),
+  phone: keyline(QrCode),
   descending: keyline(ArrowDown),
   ascending: keyline(ArrowUp),
   expand: keyline(ChevronDown),
@@ -38,9 +58,20 @@ export const icons = {
   cloud: keyline(Cloud),
   database: keyline(Database),
   server: keyline(Server),
+  settings: keyline(Settings),
   look: keyline(Eye),
   private: keyline(Lock),
   remove: keyline(Bin),
+  share: keyline(ChartPie),
+  time: keyline(Clock),
+  total: keyline(Layers),
+}
+
+/** The same icon in a colour, for a button that takes only the icon. */
+export function tinted(Icon: IconComponent, tint: string): IconComponent {
+  return function TintedIcon({ className, ...props }) {
+    return createElement(Icon, { ...props, className: cn(className, tint) })
+  }
 }
 
 const databases = /postgres|redis|mysql|mariadb|mongo|clickhouse|valkey/i

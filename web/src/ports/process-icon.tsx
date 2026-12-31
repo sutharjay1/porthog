@@ -1,6 +1,7 @@
+import type { SimpleIcon } from "simple-icons"
 import { useState } from "react"
 
-import { colorOf, logoOf } from "@/ports/brands"
+import { colorOf, logoNamed, logoOf } from "@/ports/brands"
 import { icons, processIcon } from "@/ports/icons"
 import type { Process, Snapshot } from "@/ports/types"
 
@@ -27,20 +28,29 @@ export function ProcessIcon({ process, system }: ProcessIconProps) {
     )
 
   const logo = logoOf(process, system)
-  if (logo)
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        width={16}
-        height={16}
-        fill={colorOf(logo) ?? "currentColor"}
-        className="text-foreground"
-        aria-hidden
-      >
-        <path d={logo.path} />
-      </svg>
-    )
+  if (logo) return <Logo logo={logo} size={16} />
 
   const Icon = icons[processIcon(process)]
   return <Icon size={16} />
+}
+
+/** The logo of a runtime such as Node.js, else a plain icon. */
+export function RuntimeIcon({ name, size }: { name: string; size: number }) {
+  const logo = logoNamed(name)
+  return logo ? <Logo logo={logo} size={size} /> : <icons.server size={size} />
+}
+
+function Logo({ logo, size }: { logo: SimpleIcon; size: number }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill={colorOf(logo) ?? "currentColor"}
+      className="text-foreground"
+      aria-hidden
+    >
+      <path d={logo.path} />
+    </svg>
+  )
 }

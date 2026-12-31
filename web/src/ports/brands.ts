@@ -98,11 +98,15 @@ const logos: Record<string, SimpleIcon> = {
 
 const macos = /^\/(System|usr\/libexec|usr\/sbin)\//
 
+export function logoNamed(name: string): SimpleIcon | undefined {
+  return logos[name.toLowerCase().split(" ")[0]]
+}
+
 export function logoOf(
   { name, command }: Process,
   system: Snapshot["system"]
 ): SimpleIcon | undefined {
-  const logo = logos[name.toLowerCase().split(" ")[0]]
+  const logo = logoNamed(name)
   return (
     logo ?? (system === "macos" && macos.test(command) ? siApple : undefined)
   )

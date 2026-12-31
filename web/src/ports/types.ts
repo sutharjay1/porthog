@@ -7,6 +7,20 @@ export interface Snapshot {
   processes: Process[]
   /** Ports in use by processes that only an administrator can see. */
   hidden: number[]
+  /** Only from `/api/ports`. */
+  tunnels?: Tunnel[]
+}
+
+/** A public link to a port, through Cloudflare. */
+export interface Tunnel {
+  pid: number
+  port: number
+  /** The port is public from the moment this is set. */
+  url: string | null
+  /** Other devices can find the address. */
+  ready: boolean
+  /** Why it is off again, when nobody turned it off. */
+  error: string | null
 }
 
 export interface Process {

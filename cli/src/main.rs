@@ -1,6 +1,7 @@
 #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
 compile_error!("Porthog does not run on this system yet.");
 
+mod actions;
 mod arguments;
 mod describe;
 mod git;
@@ -13,7 +14,7 @@ mod server;
 mod system;
 
 use std::io::{self, IsTerminal, Write};
-use std::process::{ExitCode, Stdio};
+use std::process::ExitCode;
 
 use arguments::{Command, DEFAULT_PORT, HELP};
 use describe::Group;
@@ -21,6 +22,11 @@ use print::Style;
 use scan::Scanner;
 
 fn main() -> ExitCode {
+    // Porthog starts this one itself. See `actions/tunnel.rs`.
+    let mut words = std::env::args().skip(1);
+    if words.next().as_deref() == Some(actions::GUARD) {
+        return actions::guard(&words.collect::<Vec<_>>());
+    }
     let command = match arguments::parse(std::env::args().skip(1)) {
         Ok(command) => command,
         Err(message) => {
@@ -136,15 +142,8 @@ fn open_browser(url: &str) {
         ("xdg-open", &[])
     };
     let mut command = std::process::Command::new(opener);
-    command
-        .args(before)
-        .arg(url)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
     // Control C must stop Porthog and leave the browser alone.
-    #[cfg(unix)]
-    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    actions::detach(command.args(before).arg(url));
     let started = command.spawn();
     let failed = format!("Could not open the browser. Open {url} yourself.");
     match started {

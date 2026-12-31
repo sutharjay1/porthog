@@ -4,6 +4,28 @@ New in Porthog, newest first. The page at
 [porthog.dev/changelog](https://porthog.dev/changelog) is made from this file.
 [CONTRIBUTING.md](CONTRIBUTING.md#changelog) shows how to add a release.
 
+## 0.6.0: Buttons in an open row
+
+2026-12-31
+
+Open a row in the browser view to do something with a port, not only read about
+it.
+
+- **Open in browser.** For a port that is a website.
+- **Open folder.** In Finder, Files or File Explorer, or in a terminal or editor
+  that you have installed.
+- **Copy stop command and Copy PID.** Porthog only copies them. You run the
+  command yourself.
+- **Open on phone.** Turn it on in the new settings, next to the theme button. It
+  shows a QR code for a phone on the same Wi-Fi. For a phone elsewhere, it can
+  make a public link with Cloudflare's `cloudflared`, if you have that installed.
+- **A little colour.** Icons, charts and the network warning have soft colours,
+  each with one meaning.
+
+Porthog draws the QR code on your own system. A public link is off until you
+make one. While it is on, anyone who has it can open that port, and its traffic
+passes through Cloudflare.
+
 ## 0.5.0: Who is using a port
 
 2026-12-31

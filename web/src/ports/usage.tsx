@@ -10,6 +10,7 @@ import {
 } from "@/ports/format"
 import { hint } from "@/ports/hint"
 import type { History } from "@/ports/history"
+import { icons } from "@/ports/icons"
 import type { Process, Snapshot } from "@/ports/types"
 import { UsageChart } from "@/ports/usage-chart"
 
@@ -33,6 +34,7 @@ export function Usage({ process, snapshot, history }: UsageProps) {
         <UsageChart
           {...chart}
           name="Memory"
+          tint="text-tint-memory"
           value={({ memory }) => memory}
           format={formatMemory}
           // A flat line near the top would look like a full system.
@@ -41,6 +43,7 @@ export function Usage({ process, snapshot, history }: UsageProps) {
         <UsageChart
           {...chart}
           name="CPU"
+          tint="text-tint-cpu"
           value={({ cpu }) => cpu}
           format={formatCpu}
           // Otherwise the noise of an idle process would look like work.
@@ -69,11 +72,21 @@ function Memory({
   ]
   return (
     <Facts>
-      <Fact name="Share">
+      <Fact
+        name="Share"
+        icon={<icons.share size={14} />}
+        tint="text-tint-memory"
+      >
         {`${formatShare(memory, totalMemory)} of your system’s ${size}`}
       </Fact>
       {children.pids.length > 0 && (
-        <Fact name="Total">{notes.filter(Boolean).join(". ")}</Fact>
+        <Fact
+          name="Total"
+          icon={<icons.total size={14} />}
+          tint="text-tint-memory"
+        >
+          {notes.filter(Boolean).join(". ")}
+        </Fact>
       )}
     </Facts>
   )

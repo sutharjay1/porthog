@@ -275,7 +275,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 | Package | License |
 | --- | --- |
-| React, React DOM, Motion, Base UI, clsx, cn | MIT |
+| React, React DOM, Motion, Base UI, clsx, cn, uqr | MIT |
 | Lucide | ISC |
 | Class Variance Authority | Apache 2.0 |
 | serde, serde_json, libc, windows-sys, windows-link, itoa, memchr, zmij | MIT |
