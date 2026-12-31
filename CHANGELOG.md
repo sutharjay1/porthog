@@ -4,6 +4,25 @@ New in Porthog, newest first. The page at
 [porthog.dev/changelog](https://porthog.dev/changelog) is made from this file.
 [CONTRIBUTING.md](CONTRIBUTING.md#changelog) shows how to add a release.
 
+## 0.5.0: Who is using a port
+
+2026-12-31
+
+Open a row in the browser view to see who is connected to a port, and which
+other devices can reach it.
+
+- **Open connections.** The number of connections to each port right now, and
+  how many of them come from outside your system.
+- **A clearer network warning.** A port that is open to your network shows the
+  addresses other devices can try, ready to copy. VPN addresses are marked. A
+  firewall may still block them.
+- **Same project.** Jump to the other ports of a project, such as its database
+  or Storybook. Porthog links only what it can tell from the Git repository or
+  the project folder.
+
+Porthog reads all of this from your own system and asks no outside service. For
+scripts, `porthog --json` has a new field per process: `network`.
+
 ## 0.4.0: More in an open row
 
 2026-12-31

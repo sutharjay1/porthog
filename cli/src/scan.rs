@@ -8,6 +8,7 @@ use serde::Serialize;
 
 use crate::describe::{self, Group};
 use crate::icon;
+use crate::network::{self, Network};
 use crate::origin::{Origin, Origins, Subject};
 use crate::system;
 
@@ -47,6 +48,7 @@ pub struct Process {
     /// Seconds.
     pub uptime: u64,
     pub ports: Vec<Port>,
+    pub network: Network,
     pub origin: Origin,
 }
 
@@ -87,6 +89,7 @@ impl Scanner {
         let system::Listening {
             processes: listening,
             hidden,
+            connections,
         } = system::listening();
 
         let pids: Vec<i32> = listening.iter().map(|(pid, _)| *pid).collect();
@@ -125,7 +128,8 @@ impl Scanner {
             })
         };
         let mut processes = Vec::new();
-        for (pid, listeners) in listening {
+        for (pid, listeners) in &listening {
+            let pid = *pid;
             // A process can end while we look at it.
             let Some(usage) = usages.get(&pid) else {
                 continue;
@@ -164,11 +168,14 @@ impl Scanner {
                 memory: usage.memory,
                 children: children(&below[&pid], &usages, cpu),
                 uptime: started.map_or(0, |start| now.saturating_sub(start)),
-                ports: merge(&listeners),
+                ports: merge(listeners),
+                network: Network::default(),
                 origin,
             });
         }
         self.origins.keep(|pid| pids.contains(&pid));
+        let listening = listening.into_iter().collect();
+        network::connect(&mut processes, &listening, &connections, &home);
         self.last = Some((Instant::now(), cpu_times(&usages)));
 
         Snapshot {

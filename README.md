@@ -64,6 +64,10 @@ For a dev server, the row also says which git branch it runs on, what started it
 and when, and its script and runtime, such as `pnpm dev` and Node.js 22.24.0.
 Porthog leaves out what it cannot tell.
 
+The row counts the open connections to each port and links to the other ports of
+the same project. When a port is open to your network, it shows the addresses
+other devices can try, unless a firewall blocks them.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/ui-dark.png">
   <img src="docs/ui-light.png" alt="The browser view with example data. The row of port 3000 is open and shows its folder and command">

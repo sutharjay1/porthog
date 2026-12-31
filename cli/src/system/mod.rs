@@ -3,7 +3,7 @@
 
 #[cfg(unix)]
 use std::collections::HashMap;
-use std::net::IpAddr;
+use std::net::{IpAddr, SocketAddr};
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -32,6 +32,87 @@ pub struct Listening {
     /// Ports that are in use while the system does not say by whom, because
     /// the process belongs to another user.
     pub hidden: Vec<u16>,
+    /// Every open TCP connection the system tells about, once for each end
+    /// that is on this computer.
+    pub connections: Vec<Connection>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Connection {
+    pub local: SocketAddr,
+    pub remote: SocketAddr,
+    /// Empty when the system does not say whose it is. A process can share a
+    /// connection with those it started.
+    pub pids: Vec<i32>,
+}
+
+/// An address of this computer that other devices can use.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Address {
+    pub ip: IpAddr,
+    /// It leads into a VPN and not to the network around the computer.
+    pub vpn: bool,
+}
+
+/// Leaves out the addresses that mean something on one computer or one cable
+/// only, such as the ones a computer picks when no network gives it one.
+pub fn is_for_others(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(ip) => !ip.is_loopback() && !ip.is_link_local() && !ip.is_unspecified(),
+        IpAddr::V6(ip) => !ip.is_loopback() && !ip.is_unicast_link_local() && !ip.is_unspecified(),
+    }
+}
+
+/// The addresses of every network that is up. Asks nobody but the system.
+#[cfg(unix)]
+pub fn addresses() -> Vec<Address> {
+    let mut found = Vec::new();
+    // SAFETY: the list is only read between the call that makes it and the
+    // one that frees it, and the family says which struct an address is.
+    unsafe {
+        let mut first: *mut libc::ifaddrs = std::ptr::null_mut();
+        if libc::getifaddrs(&mut first) != 0 {
+            return found;
+        }
+        let mut next = first;
+        while let Some(entry) = next.as_ref() {
+            next = entry.ifa_next;
+            let Some(address) = entry.ifa_addr.as_ref() else {
+                continue;
+            };
+            let ip = match address.sa_family as libc::c_int {
+                libc::AF_INET => {
+                    let address = &*entry.ifa_addr.cast::<libc::sockaddr_in>();
+                    IpAddr::from(address.sin_addr.s_addr.to_ne_bytes())
+                }
+                libc::AF_INET6 => {
+                    let address = &*entry.ifa_addr.cast::<libc::sockaddr_in6>();
+                    IpAddr::from(address.sin6_addr.s6_addr)
+                }
+                _ => continue,
+            };
+            let name = std::ffi::CStr::from_ptr(entry.ifa_name).to_string_lossy();
+            let has = |flag: libc::c_int| entry.ifa_flags & flag as libc::c_uint != 0;
+            if has(libc::IFF_UP) && is_for_others(ip) && !is_virtual(&name) {
+                let vpn = has(libc::IFF_POINTOPOINT);
+                found.push(Address { ip, vpn });
+            }
+        }
+        libc::freeifaddrs(first);
+    }
+    found
+}
+
+/// Networks between this computer and its own containers and virtual
+/// machines. No other device is on them.
+#[cfg(unix)]
+fn is_virtual(name: &str) -> bool {
+    [
+        "docker", "br-", "veth", "virbr", "podman", "cni", "flannel", "cali", "lxcbr", "lxdbr",
+        "vmnet", "vboxnet", "bridge1",
+    ]
+    .iter()
+    .any(|start| name.starts_with(start))
 }
 
 /// What one process has used since it started.
@@ -175,6 +256,46 @@ mod tests {
             };
             assert!(found.contains(&expected), "{expected:?} not in {found:?}");
             assert!(!listening.hidden.contains(&expected.port));
+        }
+    }
+
+    #[test]
+    fn finds_both_ends_of_a_connection() {
+        // The last one is an IPv4 connection to an IPv6 socket.
+        for (listen, connect) in [
+            ("127.0.0.1:0", "127.0.0.1"),
+            ("[::1]:0", "::1"),
+            #[cfg(unix)]
+            ("[::]:0", "127.0.0.1"),
+        ] {
+            let server = std::net::TcpListener::bind(listen).unwrap();
+            let port = server.local_addr().unwrap().port();
+            let ip: IpAddr = connect.parse().unwrap();
+            let client = std::net::TcpStream::connect((ip, port)).unwrap();
+            let _accepted = server.accept().unwrap();
+            let server = SocketAddr::new(ip, port);
+            let client = client.local_addr().unwrap();
+            let connections = listening().connections;
+            for (local, remote) in [(server, client), (client, server)] {
+                let found: Vec<_> = connections
+                    .iter()
+                    .filter(|found| found.local == local && found.remote == remote)
+                    .collect();
+                assert_eq!(found.len(), 1, "{local} to {remote}: {found:?}");
+                assert_eq!(found[0].pids, [own_pid()]);
+            }
+        }
+    }
+
+    #[test]
+    fn its_addresses_work() {
+        for Address { ip, .. } in addresses() {
+            assert!(is_for_others(ip), "{ip}");
+            // Only an address of this computer can be listened on. A new
+            // IPv6 address takes a moment before that.
+            if ip.is_ipv4() {
+                std::net::TcpListener::bind((ip, 0)).unwrap();
+            }
         }
     }
 

@@ -5,6 +5,7 @@ mod arguments;
 mod describe;
 mod git;
 mod icon;
+mod network;
 mod origin;
 mod print;
 mod scan;
@@ -39,7 +40,7 @@ fn main() -> ExitCode {
             }
             scan::sort(&mut snapshot.processes, sort);
             if json {
-                write_out(&to_json(&snapshot));
+                write_out(&to_json(&mut snapshot));
             } else if snapshot.processes.is_empty() {
                 write_out("No localhost ports are in use.\n");
             } else {
@@ -56,7 +57,7 @@ fn main() -> ExitCode {
                 .processes
                 .retain(|process| process.ports.iter().any(|entry| entry.port == port));
             if json {
-                write_out(&to_json(&snapshot));
+                write_out(&to_json(&mut snapshot));
             } else {
                 let style = style();
                 let texts: Vec<_> = snapshot
@@ -158,7 +159,8 @@ fn open_browser(url: &str) {
     }
 }
 
-fn to_json(snapshot: &scan::Snapshot) -> String {
+fn to_json(snapshot: &mut scan::Snapshot) -> String {
+    network::find_addresses(&mut snapshot.processes);
     serde_json::to_string_pretty(snapshot).expect("a snapshot is plain data") + "\n"
 }
 

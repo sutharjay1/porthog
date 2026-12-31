@@ -170,6 +170,17 @@ def check(folder, started):
     assert 60 <= spinning["cpu"] <= 130
     assert spinning["ports"][0]["open"] is False
 
+    # Who uses a port. The server's own system asks for the page here.
+    assert web["network"]["related"] == [busy.pid], web["network"]
+    assert spinning["network"]["ports"][0]["reachable"] == []
+    hosts = [address["host"] for address in web["network"]["ports"][0]["reachable"]]
+    print("network addresses:", len(hosts))
+    assert hosts, "found no network address"
+    with socket.create_connection((hosts[0], 8901), timeout=5), socket.create_connection(("127.0.0.1", 8901), timeout=5):
+        use = on(8901, snapshot()["processes"])["network"]["ports"][0]
+    print("connections:", use["connections"])
+    assert (use["connections"], use["outside"]) == (2, 0), use
+
     start(sys.executable, "-c", FAMILY)
     wait_for(8904)
     time.sleep(2)

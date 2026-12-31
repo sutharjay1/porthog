@@ -29,6 +29,31 @@ export interface Process {
   uptime: number
   ports: Port[]
   origin: Origin
+  network: Network
+}
+
+export interface Network {
+  /** One for each port of the process, in the same order. */
+  ports: PortUse[]
+  /** The processes with other ports of the same project. */
+  related: number[]
+}
+
+export interface PortUse {
+  port: number
+  /** Open TCP connections right now. Null when the system hides some. */
+  connections: number | null
+  /** Those that do not come from this computer. */
+  outside: number | null
+  /** Where another device can try to connect. */
+  reachable: Reachable[]
+}
+
+export interface Reachable {
+  /** Goes into a URL as it is, so IPv6 has its brackets. */
+  host: string
+  /** Only devices on the same VPN can use it. */
+  vpn: boolean
 }
 
 /** Every process that a process started, at any depth, added up. One of them

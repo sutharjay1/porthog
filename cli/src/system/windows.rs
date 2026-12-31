@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 use std::ffi::c_void;
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::ptr::null_mut;
 
 use windows_sys::Wdk::System::SystemInformation::{
@@ -13,8 +13,13 @@ use windows_sys::Wdk::System::Threading::{
 };
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, LocalFree, UNICODE_STRING};
 use windows_sys::Win32::NetworkManagement::IpHelper::{
-    GetExtendedTcpTable, MIB_TCP6ROW_OWNER_PID, MIB_TCPROW_OWNER_PID, TCP_TABLE_OWNER_PID_LISTENER,
+    GAA_FLAG_INCLUDE_GATEWAYS, GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_DNS_SERVER,
+    GAA_FLAG_SKIP_MULTICAST, GetAdaptersAddresses, GetExtendedTcpTable, IF_TYPE_PPP,
+    IF_TYPE_PROP_VIRTUAL, IF_TYPE_TUNNEL, IP_ADAPTER_ADDRESSES_LH, MIB_TCP_STATE_ESTAB,
+    MIB_TCP_STATE_LISTEN, MIB_TCP6ROW_OWNER_PID, MIB_TCPROW_OWNER_PID, TCP_TABLE_OWNER_PID_ALL,
 };
+use windows_sys::Win32::NetworkManagement::Ndis::IfOperStatusUp;
+use windows_sys::Win32::Networking::WinSock::{SOCKADDR_IN, SOCKADDR_IN6};
 use windows_sys::Win32::Storage::FileSystem::{
     GetFileVersionInfoSizeW, GetFileVersionInfoW, VS_FIXEDFILEINFO, VerQueryValueW,
 };
@@ -29,7 +34,7 @@ use windows_sys::Win32::System::Threading::{
 };
 use windows_sys::Win32::UI::Shell::CommandLineToArgvW;
 
-use super::{Listener, Listening, Usage};
+use super::{Address, Connection, Listener, Listening, Usage, is_for_others};
 
 const AF_INET: u32 = 2;
 const AF_INET6: u32 = 23;
@@ -43,29 +48,119 @@ pub fn listening() -> Listening {
     let ipv4 = tcp_table::<MIB_TCPROW_OWNER_PID>(AF_INET);
     let ipv6 = tcp_table::<MIB_TCP6ROW_OWNER_PID>(AF_INET6);
     let ipv4 = ipv4.iter().map(|row| {
-        let address = Ipv4Addr::from(row.dwLocalAddr.to_ne_bytes());
-        (row.dwOwningPid, row.dwLocalPort, IpAddr::from(address))
+        let address = |ip: u32| IpAddr::from(Ipv4Addr::from(ip.to_ne_bytes()));
+        (
+            row.dwOwningPid,
+            row.dwState,
+            end(address(row.dwLocalAddr), row.dwLocalPort),
+            end(address(row.dwRemoteAddr), row.dwRemotePort),
+        )
     });
     let ipv6 = ipv6.iter().map(|row| {
-        let address = Ipv6Addr::from(row.ucLocalAddr).to_canonical();
-        (row.dwOwningPid, row.dwLocalPort, address)
+        let address = |ip: [u8; 16]| Ipv6Addr::from(ip).to_canonical();
+        (
+            row.dwOwningPid,
+            row.dwState,
+            end(address(row.ucLocalAddr), row.dwLocalPort),
+            end(address(row.ucRemoteAddr), row.dwRemotePort),
+        )
     });
 
     let mut processes: HashMap<i32, Vec<Listener>> = HashMap::new();
-    for (pid, port, address) in ipv4.chain(ipv6) {
-        processes.entry(pid as i32).or_default().push(Listener {
-            // Two bytes in network order, inside a larger number.
-            port: u16::from_be(port as u16),
-            address,
-        });
+    let mut connections = Vec::new();
+    for (pid, state, local, remote) in ipv4.chain(ipv6) {
+        let pid = pid as i32;
+        match state as i32 {
+            MIB_TCP_STATE_LISTEN => processes.entry(pid).or_default().push(Listener {
+                port: local.port(),
+                address: local.ip(),
+            }),
+            MIB_TCP_STATE_ESTAB => connections.push(Connection {
+                local,
+                remote,
+                pids: vec![pid],
+            }),
+            _ => {}
+        }
     }
     Listening {
         processes: processes.into_iter().collect(),
         hidden: Vec::new(),
+        connections,
     }
 }
 
-/// The sockets that listen. `Row` must be the row that goes with `family`.
+/// The port is two bytes in network order, inside a larger number.
+fn end(address: IpAddr, port: u32) -> SocketAddr {
+    SocketAddr::new(address, u16::from_be(port as u16))
+}
+
+/// The addresses of every network that is up. Asks nobody but the system.
+pub fn addresses() -> Vec<Address> {
+    let flags = GAA_FLAG_INCLUDE_GATEWAYS
+        | GAA_FLAG_SKIP_ANYCAST
+        | GAA_FLAG_SKIP_DNS_SERVER
+        | GAA_FLAG_SKIP_MULTICAST;
+    let mut size = 32 * 1024;
+    // The list can grow between two calls.
+    for _ in 0..5 {
+        let mut buffer = vec![0u64; (size as usize).div_ceil(8)];
+        let first = buffer.as_mut_ptr().cast::<IP_ADAPTER_ADDRESSES_LH>();
+        // SAFETY: the buffer is at least `size` bytes long. Zero asks for
+        // IPv4 and IPv6.
+        if unsafe { GetAdaptersAddresses(0, flags, null_mut(), first, &mut size) } == 0 {
+            // SAFETY: Windows filled in the list, and the buffer holds it.
+            return unsafe { read_adapters(first) };
+        }
+    }
+    Vec::new()
+}
+
+/// # Safety
+/// `next` must be null or start a list from `GetAdaptersAddresses` that is
+/// still in memory.
+unsafe fn read_adapters(mut next: *const IP_ADAPTER_ADDRESSES_LH) -> Vec<Address> {
+    let mut found = Vec::new();
+    // SAFETY: every pointer in the list is null or leads to the next entry,
+    // and the family says which struct an address is.
+    unsafe {
+        while let Some(adapter) = next.as_ref() {
+            next = adapter.Next;
+            let vpn = [IF_TYPE_PPP, IF_TYPE_PROP_VIRTUAL, IF_TYPE_TUNNEL].contains(&adapter.IfType);
+            // Hyper-V, WSL and other virtual machines have networks that no
+            // other device is on. Those lead nowhere, so they have no gateway.
+            let leads_on = !adapter.FirstGatewayAddress.is_null();
+            if adapter.OperStatus != IfOperStatusUp || !(vpn || leads_on) {
+                continue;
+            }
+            let mut unicast = adapter.FirstUnicastAddress;
+            while let Some(entry) = unicast.as_ref() {
+                unicast = entry.Next;
+                let address = entry.Address.lpSockaddr;
+                let Some(family) = address.as_ref().map(|address| address.sa_family) else {
+                    continue;
+                };
+                let ip = match u32::from(family) {
+                    AF_INET => {
+                        let address = &*address.cast::<SOCKADDR_IN>();
+                        IpAddr::from(address.sin_addr.S_un.S_addr.to_ne_bytes())
+                    }
+                    AF_INET6 => {
+                        let address = &*address.cast::<SOCKADDR_IN6>();
+                        IpAddr::from(address.sin6_addr.u.Byte)
+                    }
+                    _ => continue,
+                };
+                if is_for_others(ip) {
+                    found.push(Address { ip, vpn });
+                }
+            }
+        }
+    }
+    found
+}
+
+/// Every TCP socket. `Row` must be the row that goes with `family`.
 fn tcp_table<Row: Copy>(family: u32) -> Vec<Row> {
     let mut size = 16 * 1024;
     // The table can grow between two calls.
@@ -78,7 +173,7 @@ fn tcp_table<Row: Copy>(family: u32) -> Vec<Row> {
                 &mut size,
                 0,
                 family,
-                TCP_TABLE_OWNER_PID_LISTENER,
+                TCP_TABLE_OWNER_PID_ALL,
                 0,
             )
         };

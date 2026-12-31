@@ -1,6 +1,6 @@
 [package]
 name = "porthog"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
 rust-version = "1.88"
 description = "See every localhost port in use, and the memory and CPU behind it"
@@ -22,6 +22,8 @@ windows-sys = { version = "0.101", features = [
     "Wdk_System_Threading",
     "Win32_Foundation",
     "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_Networking_WinSock",
     "Win32_Storage_FileSystem",
     "Win32_System_Console",
     "Win32_System_Diagnostics_Debug",
