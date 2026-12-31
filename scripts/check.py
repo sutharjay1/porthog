@@ -120,9 +120,17 @@ def check(folder, started):
 
     if SYSTEM == "Windows":
         query = f"(Get-CimInstance Win32_PerfRawData_PerfProc_Process -Filter 'IDProcess={server.pid}').WorkingSetPrivate"
-        private = int(subprocess.check_output(["powershell", "-NoProfile", "-Command", query]))
-        print("memory:", web["memory"], "and Windows says", private)
-        assert abs(web["memory"] - private) < private * 0.1
+        # Windows takes memory back from a process that waits, at any moment, so
+        # the reading before or the one after has to match.
+        ours = [web["memory"]]
+        for _ in range(3):
+            private = int(subprocess.check_output(["powershell", "-NoProfile", "-Command", query]))
+            ours.append(on(8901, snapshot()["processes"])["memory"])
+            print("memory:", ours[-2:], "and Windows says", private)
+            if any(abs(memory - private) < private * 0.1 for memory in ours[-2:]):
+                break
+        else:
+            raise AssertionError("the memory does not match")
 
     spinning = on(8902, found["processes"])
     print("busy process:", spinning["cpu"], "% CPU")
