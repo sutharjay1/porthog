@@ -163,11 +163,11 @@ function Printed({ command, text }: { command: string; text: string }) {
 const facts = [
   {
     icon: icons.look,
-    text: "It only looks. It never stops or changes a process.",
+    text: "It reads what is running. It never stops or changes a process.",
   },
   {
     icon: icons.private,
-    text: "No analytics or telemetry. Your ports never leave your system.",
+    text: "No analytics or telemetry. Your ports stay on your system unless you make one public.",
   },
   {
     icon: icons.remove,

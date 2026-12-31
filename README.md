@@ -60,6 +60,16 @@ also draws the memory and CPU since you opened the page, says how long the
 process has been idle, and adds up the memory of its child processes. That
 history stays in the page and is gone when you close it.
 
+An open row also has buttons:
+
+- **Open in browser**, for a port that is a website.
+- **Open on phone** shows a QR code with your network address, for a phone on the
+  same Wi-Fi. The code is drawn on your own system. For a phone elsewhere, it can
+  make a [public link](#public-links).
+- **Open folder** in Finder, Files or File Explorer, or in a terminal or editor
+  that you have installed.
+- **Copy stop command** and **Copy PID** only copy. You run the command yourself.
+
 For a dev server, the row also says which git branch it runs on, what started it
 and when, and its script and runtime, such as `pnpm dev` and Node.js 22.24.0.
 Porthog leaves out what it cannot tell.
@@ -75,7 +85,11 @@ other devices can try, unless a firewall blocks them.
 
 ## What it can see
 
-Porthog only reads. It cannot stop a process.
+Porthog never stops or changes a process. It starts another program only when
+you press a button for it: your browser, the app you open a folder in, or
+`cloudflared` for a public link. `porthog ui` also opens your browser when it
+starts, unless you add `--no-open`.
+
 The browser view answers your own computer only, on port 7678 or on a free
 port when that one is taken.
 
@@ -87,11 +101,26 @@ a terminal that runs as administrator also shows their folders and commands.
 Memory is the number the system's own tool shows: Memory in Activity Monitor on
 a Mac, RES in `top` on Linux, and Memory in Task Manager on Windows.
 
+## Public links
+
+A public link lets a phone on any network open one port. It is off until you
+press **Make it public** for that port, and it needs Cloudflare's free
+[`cloudflared`](https://developers.cloudflare.com/tunnel/downloads/), which
+Porthog never installs for you.
+
+While a link is on, anyone who has it can open that port, and everything they
+load passes through Cloudflare under
+[its terms](https://www.cloudflare.com/website-terms/). The page shows a notice
+with a **Turn off** button. The link also closes when the server stops and when
+Porthog stops, even after a crash. Cloudflare needs a minute, and sometimes
+more, before a new link works.
+
 ## Privacy
 
 Porthog collects nothing. The command and `porthog ui` have no analytics, no
 telemetry and no update checks. Your ports, projects and commands never leave
-your system.
+your system, with one exception that you turn on yourself: a
+[public link](#public-links) sends the traffic of one port through Cloudflare.
 
 The website, [porthog.dev](https://porthog.dev), is separate. It
 counts visits and clicks on its copy buttons with [Kobbe](https://kobbe.io),
@@ -127,7 +156,8 @@ cd web && npm install
 | `scripts/deploy.sh` | Puts the website and the released downloads online |
 
 The command asks the system itself, through `libproc` and `sysctl` on a Mac and
-`/proc` on Linux and the Windows API, so it starts no other program. It holds the browser view inside itself.
+`/proc` on Linux and the Windows API, so it starts no other program to make
+the list. It holds the browser view inside itself.
 
 Found a bug or a tool without its logo?
 [Open an issue](https://github.com/sutharjay1/porthog/issues). Logos are in
