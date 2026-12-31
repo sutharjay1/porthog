@@ -320,7 +320,16 @@ export function PortsView({
                 className="shrink-0"
               >
                 {views.map((id, index) => (
-                  <TabsItem key={id} index={index} {...viewTabs[id]} />
+                  <Tooltip key={id} content={viewTabs[id].label}>
+                    <TabsItem
+                      index={index}
+                      // The tooltip would give the tab an id of its own, and
+                      // the panel is named by this one.
+                      id={`view-tab-${index}`}
+                      iconOnly
+                      {...viewTabs[id]}
+                    />
+                  </Tooltip>
                 ))}
               </Tabs>
             </div>

@@ -11,7 +11,6 @@ import { Details } from "@/ports/details"
 import { formatCpu, formatMemory, formatUptime } from "@/ports/format"
 import type { History } from "@/ports/history"
 import { icons } from "@/ports/icons"
-import { Mark } from "@/ports/mark"
 import { OpenToNetwork, PortLink } from "@/ports/port-link"
 import { ProcessIcon } from "@/ports/process-icon"
 import type { Process, Snapshot } from "@/ports/types"
@@ -131,6 +130,24 @@ function Block({
   // The smallest blocks only have room for their port and the amount.
   const big = hot && box.width >= 160 && box.height >= 140
   const named = box.width >= 88 && box.height >= 68
+  // Between the port and the name when there is room, else beside the port.
+  const room = box.height - (big ? 124 : named ? 72 : 56)
+  const centered = room >= 28
+  const globe = reachable && named
+  // What is left beside the port, at 8.5 pixels for each digit.
+  let beside = box.width - (big ? 100 : 20 + 8.5 * String(ports[0].port).length)
+  if (globe) beside -= 22
+  const cornered = !centered && beside >= 22
+  if (cornered) beside -= 22
+  const more = ports.length > 1 ? ` +${ports.length - 1}` : ""
+  const icon = (
+    <ProcessIcon
+      process={process}
+      system={rest.snapshot.system}
+      size={centered ? logoSize(box.width, room) : 16}
+      plain={hot}
+    />
+  )
   return (
     <li data-pid={process.pid}>
       <Tooltip
@@ -170,25 +187,26 @@ function Block({
               style={{ fontVariationSettings: fontWeights.semibold }}
             >
               {ports[0].port}
-              {ports.length > 1 && box.width >= 88 && (
+              {more && beside >= 8.5 * more.length - 5 && (
                 <span
                   className={cn(!hot && "text-muted-foreground")}
                   style={{ fontVariationSettings: fontWeights.normal }}
                 >
-                  {` +${ports.length - 1}`}
+                  {more}
                 </span>
               )}
             </span>
-            {reachable && named && (
-              <icons.network
-                size={big ? 16 : 14}
-                className={cn("shrink-0", !hot && "text-muted-foreground")}
-              />
-            )}
+            <span className="flex shrink-0 items-center gap-1.5">
+              {globe && (
+                <icons.network
+                  size={big ? 16 : 14}
+                  className={cn(!hot && "text-muted-foreground")}
+                />
+              )}
+              {cornered && icon}
+            </span>
           </span>
-          {big && box.height >= 260 && (
-            <Mark className="pointer-events-none size-28 self-center" />
-          )}
+          {centered && <span className="self-center">{icon}</span>}
           <span
             className={cn(
               typeClass(big ? "subtitle" : "caption"),
@@ -216,6 +234,12 @@ function Block({
       )}
     </li>
   )
+}
+
+/** Grows with the block, in steps, so logos of similar blocks match. */
+function logoSize(width: number, room: number) {
+  const fits = Math.min(width * 0.4, room * 0.6)
+  return [96, 72, 56, 40, 32, 24].find((size) => size <= fits) ?? 20
 }
 
 interface OpenBlockProps extends Pick<
