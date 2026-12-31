@@ -17,7 +17,7 @@ import { PortsView } from "@/ports/ports-view"
 import { CopyInstall, InstallCommands } from "@/site/copy-install"
 import { Frame } from "@/site/frame"
 import { PortBlocks } from "@/site/port-blocks"
-import { sample } from "@/site/sample"
+import { sample, sampleHistory } from "@/site/sample"
 import { terminalDetails, terminalTable } from "@/site/terminal"
 
 export function Landing() {
@@ -87,7 +87,15 @@ const questions = [
     question: "Can I see it in a browser?",
     command: "porthog ui",
     icon: icons.window,
-    answer: <PortsView snapshot={sample} heading="h2" links={false} simple />,
+    answer: (
+      <PortsView
+        snapshot={sample}
+        history={sampleHistory}
+        heading="h2"
+        links={false}
+        simple
+      />
+    ),
   },
 ]
 

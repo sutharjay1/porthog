@@ -1,17 +1,26 @@
 import { InputCopy } from "@/components/ui/input-copy"
 import { fontWeights } from "@/lib/font-weight"
 import { Fact, Facts } from "@/ports/facts"
-import { formatCpu, formatUptime } from "@/ports/format"
-import type { Process } from "@/ports/types"
+import { formatUptime } from "@/ports/format"
+import type { History } from "@/ports/history"
+import type { Process, Snapshot } from "@/ports/types"
+import { Usage } from "@/ports/usage"
+
+interface DetailsProps {
+  process: Process
+  snapshot: Snapshot
+  history: History
+}
 
 /** An open row, in groups: what the process uses, who can reach it, what
  *  started it, and the values to copy. Each group has a component. */
-export function Details({ process }: { process: Process }) {
+export function Details({ process, snapshot, history }: DetailsProps) {
   return (
     <div
       className="flex flex-col gap-4 pb-2"
       style={{ fontVariationSettings: fontWeights.normal }}
     >
+      <Usage process={process} snapshot={snapshot} history={history} />
       <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2">
         <Network process={process} />
       </div>
@@ -39,9 +48,6 @@ function Network({ process }: { process: Process }) {
           {process.project}
         </Fact>
       )}
-      <Fact name="CPU" className="sm:hidden">
-        {formatCpu(process.cpu)}
-      </Fact>
       <Fact name="Uptime" className="sm:hidden">
         {formatUptime(process.uptime)}
       </Fact>

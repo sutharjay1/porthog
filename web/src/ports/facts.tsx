@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 /** Names on the left, what is known about them on the right. */
 export function Facts({ children }: { children: ReactNode }) {
   return (
-    <dl className="grid grid-cols-[auto_1fr] content-start gap-x-4 gap-y-1">
+    <dl className="grid grid-cols-[minmax(4rem,auto)_1fr] content-start gap-x-4 gap-y-1">
       {children}
     </dl>
   )

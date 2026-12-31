@@ -55,7 +55,10 @@ A process that listens on several ports takes one row, so its memory counts
 once. CPU is a share of one core, so a busy process can pass 100%.
 
 The browser view shows the logo of each tool and, on a Mac, the icon of each
-app. Click a row for its folder, its full command and who can reach the port.
+app. Click a row for its folder, its full command and who can reach the port. It
+also draws the memory and CPU since you opened the page, says how long the
+process has been idle, and adds up the memory of its child processes. That
+history stays in the page and is gone when you close it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/ui-dark.png">

@@ -1,12 +1,17 @@
 import { useEffect, useState } from "react"
 
+import { record, type History } from "@/ports/history"
 import type { Snapshot } from "@/ports/types"
 
 const EVERY = 2000
+/** Enough to know if a process stayed idle while nobody was looking. */
+const EVERY_HIDDEN = 60_000
 
-/** Asks for a new list every two seconds while someone can see the page. */
+/** Asks for a new list every two seconds while someone can see the page, and
+ *  once a minute while nobody can. */
 export function useSnapshot() {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
+  const [history, setHistory] = useState<History | null>(null)
   const [stopped, setStopped] = useState(false)
 
   useEffect(() => {
@@ -22,18 +27,19 @@ export function useSnapshot() {
         if (!response.ok) throw new Error(response.statusText)
         const next: Snapshot = await response.json()
         if (mine.signal.aborted) return
+        const now = Date.now()
         setSnapshot(next)
+        setHistory((before) => record(before, next, now))
         setStopped(false)
       } catch {
         if (mine.signal.aborted) return
         setStopped(true)
       }
-      if (!document.hidden) timer = setTimeout(read, EVERY)
+      timer = setTimeout(read, document.hidden ? EVERY_HIDDEN : EVERY)
     }
 
     function onVisibility() {
-      if (document.hidden) clearTimeout(timer)
-      else read()
+      if (!document.hidden) read()
     }
 
     read()
@@ -45,5 +51,5 @@ export function useSnapshot() {
     }
   }, [])
 
-  return { snapshot, stopped }
+  return { snapshot, history, stopped }
 }

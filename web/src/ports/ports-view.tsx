@@ -17,7 +17,14 @@ import { fontWeights } from "@/lib/font-weight"
 import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
 import { Details } from "@/ports/details"
-import { count, formatCpu, formatMemory, formatUptime } from "@/ports/format"
+import {
+  count,
+  formatCpu,
+  formatMemory,
+  formatTotal,
+  formatUptime,
+} from "@/ports/format"
+import type { History } from "@/ports/history"
 import { icons } from "@/ports/icons"
 import {
   inOrder,
@@ -48,6 +55,7 @@ const groups = [
 
 interface PortsViewProps {
   snapshot: Snapshot
+  history: History
   /** The level of the headline, to fit the page around it. */
   heading: "h1" | "h2"
   /** Off for sample data, where the ports lead nowhere. */
@@ -58,6 +66,7 @@ interface PortsViewProps {
 
 export function PortsView({
   snapshot,
+  history,
   heading: Heading,
   links = true,
   simple = false,
@@ -215,7 +224,8 @@ export function PortsView({
                   <ProcessRow
                     key={process.pid}
                     process={process}
-                    system={snapshot.system}
+                    snapshot={snapshot}
+                    history={history}
                     index={index}
                     hot={process === hottest}
                     share={process.memory / mostMemory}
@@ -238,7 +248,7 @@ export function PortsView({
               "px-3 text-muted-foreground tabular-nums"
             )}
           >
-            {`${count(ports, "port", "ports")} in ${count(rows.length, "process", "processes")}, using ${formatMemory(total)} of ${Math.round(snapshot.totalMemory / 1024 ** 3)} GB`}
+            {`${count(ports, "port", "ports")} in ${count(rows.length, "process", "processes")}, using ${formatMemory(total)} of ${formatTotal(snapshot.totalMemory)}`}
           </p>
         )}
         {snapshot.hidden.length > 0 && (
@@ -310,7 +320,8 @@ function SortHead({
 
 interface ProcessRowProps {
   process: Process
-  system: Snapshot["system"]
+  snapshot: Snapshot
+  history: History
   index: number
   hot: boolean
   /** Memory next to the largest one in the list, from 0 to 1. */
@@ -323,7 +334,8 @@ interface ProcessRowProps {
 
 function ProcessRow({
   process,
-  system,
+  snapshot,
+  history,
   index,
   hot,
   share,
@@ -373,7 +385,7 @@ function ProcessRow({
         <TableCell className="w-full max-w-0">
           <span className="flex items-center gap-2">
             <span className="shrink-0">
-              <ProcessIcon process={process} system={system} />
+              <ProcessIcon process={process} system={snapshot.system} />
             </span>
             <span className="min-w-0 truncate text-foreground">
               {process.name}
@@ -439,7 +451,7 @@ function ProcessRow({
       {open && (
         <TableRow id={details} data-open="details">
           <TableCell colSpan={COLUMNS} className="max-w-0">
-            <Details process={process} />
+            <Details process={process} snapshot={snapshot} history={history} />
           </TableCell>
         </TableRow>
       )}
