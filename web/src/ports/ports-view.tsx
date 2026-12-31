@@ -16,6 +16,7 @@ import { Tabs, TabsItem, TabsPanel } from "@/components/ui/tabs"
 import { Tooltip } from "@/components/ui/tooltip"
 import { fontWeights } from "@/lib/font-weight"
 import type { IconComponent } from "@/lib/icon-context"
+import { KeyCap } from "@/lib/key-cap"
 import { useShape } from "@/lib/shape-context"
 import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
@@ -40,6 +41,7 @@ import {
 import { PortGrid } from "@/ports/port-grid"
 import { OpenToNetwork, PortLink } from "@/ports/port-link"
 import { ProcessIcon } from "@/ports/process-icon"
+import { useShortcut } from "@/ports/shortcut"
 import type { Process, Snapshot } from "@/ports/types"
 import { views, type View } from "@/ports/view"
 
@@ -301,22 +303,7 @@ export function PortsView({
               ))}
             </Tabs>
             <div className="flex items-center gap-3 max-sm:w-full">
-              <div className="relative w-56 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1">
-                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground">
-                  <icons.search size={16} />
-                </span>
-                <Input
-                  type="search"
-                  aria-label="Find a port, project or process"
-                  placeholder="Find a port or project"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape") setQuery("")
-                  }}
-                  className="pl-9 text-ellipsis"
-                />
-              </div>
+              <Search query={query} onChange={setQuery} />
               <Tabs
                 selectedIndex={views.indexOf(view)}
                 onSelect={(index) => setView(views[index])}
@@ -407,6 +394,49 @@ export function PortsView({
           </p>
         )}
       </div>
+    </div>
+  )
+}
+
+function Search({
+  query,
+  onChange,
+}: {
+  query: string
+  onChange: (query: string) => void
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  useShortcut("/", () => {
+    input.current?.focus()
+    // Typing replaces an earlier search.
+    input.current?.select()
+  })
+  return (
+    <div className="relative w-56 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1">
+      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground">
+        <icons.search size={16} />
+      </span>
+      <Input
+        ref={input}
+        type="search"
+        aria-label="Find a port, project or process"
+        aria-keyshortcuts="/"
+        placeholder="Find a port or project"
+        value={query}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") onChange("")
+        }}
+        className="peer pl-9 text-ellipsis"
+      />
+      {!query && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center peer-focus:hidden max-sm:hidden pointer-coarse:hidden"
+        >
+          <KeyCap>/</KeyCap>
+        </span>
+      )}
     </div>
   )
 }

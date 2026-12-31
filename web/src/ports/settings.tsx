@@ -1,5 +1,5 @@
 import { Popover } from "@base-ui/react/popover"
-import { useRef } from "react"
+import { useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
@@ -17,11 +17,15 @@ import {
 import { icons } from "@/ports/icons"
 import { popupClass } from "@/ports/popup"
 import { setTunnel } from "@/ports/requests"
+import { useShortcut } from "@/ports/shortcut"
 import type { Tunnel } from "@/ports/types"
 
 export function SettingsButton({ tunnels = [] }: { tunnels?: Tunnel[] }) {
   const corners = useShape()
   const popup = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  // The settings would cover the search field.
+  useShortcut("/", () => setOpen(false))
 
   function change(id: Feature, on: boolean) {
     setFeature(id, on)
@@ -32,7 +36,7 @@ export function SettingsButton({ tunnels = [] }: { tunnels?: Tunnel[] }) {
   }
 
   return (
-    <Popover.Root>
+    <Popover.Root open={open} onOpenChange={setOpen}>
       <Tooltip content="Settings" side="bottom">
         <Popover.Trigger
           render={
