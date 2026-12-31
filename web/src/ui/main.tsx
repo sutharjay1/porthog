@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import { Logo } from "@/ports/logo"
 import { PortsView } from "@/ports/ports-view"
 import { Providers } from "@/ports/providers"
+import { PublicLinks } from "@/ports/public-links"
 import { restoreTheme, ThemeButton } from "@/ports/theme"
 import { useSnapshot } from "@/ui/use-snapshot"
 
@@ -35,6 +36,7 @@ function App() {
             </p>
           )}
         </div>
+        {!stopped && <PublicLinks tunnels={snapshot?.tunnels} />}
         {snapshot && history ? (
           <div className={cn(stopped && "opacity-50")}>
             <PortsView snapshot={snapshot} history={history} heading="h1" />
