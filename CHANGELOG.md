@@ -4,6 +4,23 @@ New in Porthog, newest first. The page at
 [porthog.dev/changelog](https://porthog.dev/changelog) is made from this file.
 [CONTRIBUTING.md](CONTRIBUTING.md#changelog) shows how to add a release.
 
+## 0.7.0: Your ports as blocks
+
+2026-12-31
+
+The browser view now opens with blocks. The bigger the block, the more memory the
+process takes, and the largest is orange.
+
+- **Blocks or table.** Two buttons next to the search field switch between them.
+  Your browser remembers which one you picked.
+- **Logos.** Each block shows what runs there, such as Next.js or Cloudflare. On a
+  Mac, an installed app shows its own icon. There are 12 new logos, also in the
+  table.
+- **Size by.** Size the blocks by memory or by CPU.
+- **Search with `/`.** Press it anywhere on the page to go to the search field.
+- **Faster buttons.** The buttons of an open port no longer wait half a second when
+  the port is a website. For other ports, placeholders show where they will be.
+
 ## 0.6.0: Buttons in an open row
 
 2026-12-31
