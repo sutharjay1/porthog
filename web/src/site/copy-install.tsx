@@ -89,11 +89,8 @@ export function CopyInstall() {
   const { status, copy } = useCopyCommand()
   return (
     <>
-      <Button
-        onClick={() => copy(visitorSystem())}
-        aria-label="Copy install command"
-      >
-        <CopyLabel status={status} idle="Copy install command" />
+      <Button onClick={() => copy(visitorSystem())} aria-label="Copy command">
+        <CopyLabel status={status} idle="Copy command" />
       </Button>
       <Announce status={status} />
     </>
