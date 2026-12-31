@@ -56,15 +56,16 @@ once. CPU is a share of one core, so a busy process can pass 100%.
 
 The browser view opens with blocks. The bigger the block, the more memory the
 process takes, and the largest is orange. **Size by** changes that to CPU. A very
-small process gets a block that is still large enough to press. **Blocks** and
-**Table** next to the search field switch the view, and your browser remembers
-which one you picked.
+small process gets a block that is still large enough to press. The two buttons
+next to the search field switch between blocks and a table, and your browser
+remembers which one you picked.
 
-The table shows the logo of each tool and, on a Mac, the icon of each app. Click
-a block or a row for its folder, its full command and who can reach the port. It
-also draws the memory and CPU since you opened the page, says how long the
-process has been idle, and adds up the memory of its child processes. That
-history stays in the page and is gone when you close it.
+Both show the logo of each tool and, on a Mac, the icon of each app. Only the
+smallest blocks have no room for it. Click a block or a row for its folder, its
+full command and who can reach the port. It also draws the memory and CPU since
+you opened the page, says how long the process has been idle, and adds up the
+memory of its child processes. That history stays in the page and is gone when
+you close it.
 
 An open block or row also has buttons:
 
