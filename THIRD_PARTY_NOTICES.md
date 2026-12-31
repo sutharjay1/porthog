@@ -278,4 +278,4 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 | React, React DOM, Motion, Base UI, clsx, cn | MIT |
 | Lucide | ISC |
 | Class Variance Authority | Apache 2.0 |
-| serde, serde_json, libc, itoa, memchr, zmij | MIT |
+| serde, serde_json, libc, windows-sys, windows-link, itoa, memchr, zmij | MIT |

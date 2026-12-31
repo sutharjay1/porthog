@@ -5,25 +5,38 @@
   </picture>
 </h1>
 
-Find the dev server hogging your system. Porthog is a command for macOS and
-Linux that shows every localhost port, what runs on it and how much memory it
-takes. Look in the terminal or in your browser.
+Find the dev server hogging your system. Porthog is a command for macOS, Linux
+and Windows that shows every localhost port, what runs on it and how much memory
+it takes. Look in the terminal or in your browser.
 
 ![Localhost ports drawn as blocks. Port 3000 takes the most memory](web/public/og.png)
 
 ## Install
 
+On macOS and Linux:
+
 ```bash
 curl -fsSL https://porthog.dev/install.sh | sh
 ```
 
-This puts one file, `porthog`, in `~/.local/bin`. To update it, run
-the same line again. To remove it, delete that file.
+This puts one file, `porthog`, in `~/.local/bin`.
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://porthog.dev/install.ps1 | iex
+```
+
+This puts one file, `porthog.exe`, in `%LOCALAPPDATA%\Programs\Porthog` and adds
+that folder to your Path.
+
+To update Porthog, run the same line again. To remove it, delete that file.
 
 | System | Processors |
 | --- | --- |
 | macOS 11 or later | Apple silicon, Intel |
 | Linux, any distribution | x86-64, ARM64 |
+| Windows 10 and 11 | x86-64, ARM64 |
 
 The [changelog](CHANGELOG.md) lists what is new in each release.
 
@@ -57,10 +70,11 @@ port when that one is taken.
 
 The system hides the processes of other users. Run it with `sudo` to include
 them. On Linux, Porthog lists the ports it cannot see into, such as those of a
-database that runs as a user of its own.
+database that runs as a user of its own. On Windows, Porthog lists every port, and
+a terminal that runs as administrator also shows their folders and commands.
 
 Memory is the number the system's own tool shows: Memory in Activity Monitor on
-a Mac, and RES in `top` on Linux.
+a Mac, RES in `top` on Linux, and Memory in Task Manager on Windows.
 
 ## Privacy
 
@@ -102,7 +116,7 @@ cd web && npm install
 | `scripts/deploy.sh` | Puts the website and the released downloads online |
 
 The command asks the system itself, through `libproc` and `sysctl` on a Mac and
-`/proc` on Linux, so it starts no other program. It holds the browser view inside itself.
+`/proc` on Linux and the Windows API, so it starts no other program. It holds the browser view inside itself.
 
 Found a bug or a tool without its logo?
 [Open an issue](https://github.com/sutharjay1/porthog/issues). Logos are in
