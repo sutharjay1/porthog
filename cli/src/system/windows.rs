@@ -15,6 +15,9 @@ use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, LocalFree, UNICODE_STR
 use windows_sys::Win32::NetworkManagement::IpHelper::{
     GetExtendedTcpTable, MIB_TCP6ROW_OWNER_PID, MIB_TCPROW_OWNER_PID, TCP_TABLE_OWNER_PID_LISTENER,
 };
+use windows_sys::Win32::Storage::FileSystem::{
+    GetFileVersionInfoSizeW, GetFileVersionInfoW, VS_FIXEDFILEINFO, VerQueryValueW,
+};
 use windows_sys::Win32::System::Console::{
     CONSOLE_SCREEN_BUFFER_INFO, ENABLE_VIRTUAL_TERMINAL_PROCESSING, GetConsoleMode,
     GetConsoleScreenBufferInfo, GetStdHandle, STD_OUTPUT_HANDLE, SetConsoleMode,
@@ -294,6 +297,36 @@ fn program_path(pid: i32) -> Option<String> {
     read.then(|| String::from_utf16_lossy(&path[..length as usize]))
 }
 
+/// The first three numbers of the version that a program's file carries.
+pub fn file_version(path: &str) -> Option<[u32; 3]> {
+    let path: Vec<u16> = path.encode_utf16().chain([0]).collect();
+    // SAFETY: the path and the backslash end with a zero. The buffer is as
+    // long as we say, and `info` points into it while we read from it.
+    unsafe {
+        let size = GetFileVersionInfoSizeW(path.as_ptr(), null_mut());
+        let mut buffer = vec![0u32; (size as usize).div_ceil(4)];
+        let place = buffer.as_mut_ptr().cast();
+        if size == 0 || GetFileVersionInfoW(path.as_ptr(), 0, size, place) == 0 {
+            return None;
+        }
+        let mut info: *mut c_void = null_mut();
+        let mut length = 0;
+        let root = [u16::from(b'\\'), 0];
+        let found = VerQueryValueW(
+            buffer.as_ptr().cast(),
+            root.as_ptr(),
+            &mut info,
+            &mut length,
+        );
+        if found == 0 || (length as usize) < size_of::<VS_FIXEDFILEINFO>() {
+            return None;
+        }
+        let info = info.cast::<VS_FIXEDFILEINFO>().read_unaligned();
+        let (first, last) = (info.dwFileVersionMS, info.dwFileVersionLS);
+        Some([first >> 16, first & 0xffff, last >> 16])
+    }
+}
+
 pub fn arguments(pid: i32) -> Vec<String> {
     command_line(pid).map_or(Vec::new(), |line| split(&line))
 }
@@ -396,6 +429,13 @@ mod tests {
             [r"C:\Program Files\nodejs\node.exe", "server.js", "a b"]
         );
         assert!(split(&[]).is_empty());
+    }
+
+    #[test]
+    fn reads_the_version_of_a_program() {
+        let version = file_version(r"C:\Windows\System32\cmd.exe").unwrap();
+        assert!(version[0] >= 6, "{version:?}");
+        assert_eq!(file_version(r"C:\no-such-file.exe"), None);
     }
 
     #[test]
