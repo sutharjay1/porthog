@@ -8,6 +8,7 @@ use serde::Serialize;
 
 use crate::describe::{self, Group};
 use crate::icon;
+use crate::origin::{Origin, Origins, Subject};
 use crate::system;
 
 /// CPU use is a rate, so it needs two readings with some time between them.
@@ -46,6 +47,7 @@ pub struct Process {
     /// Seconds.
     pub uptime: u64,
     pub ports: Vec<Port>,
+    pub origin: Origin,
 }
 
 /// The processes that a process started, those that they started, and so on.
@@ -73,10 +75,11 @@ pub struct Snapshot {
 }
 
 /// Keeps the last CPU reading of each process, so that a second snapshot
-/// does not have to wait.
+/// does not have to wait, and what it found out about each one.
 #[derive(Default)]
 pub struct Scanner {
     last: Option<(Instant, HashMap<i32, u64>)>,
+    origins: Origins,
 }
 
 impl Scanner {
@@ -87,7 +90,8 @@ impl Scanner {
         } = system::listening();
 
         let pids: Vec<i32> = listening.iter().map(|(pid, _)| *pid).collect();
-        let below = descendants(&pids, &system::parents(), system::starts);
+        let parents = system::parents();
+        let below = descendants(&pids, &parents, system::starts);
         let everyone: Vec<i32> = pids
             .iter()
             .chain(below.values().flatten())
@@ -129,6 +133,18 @@ impl Scanner {
             let program = system::program(pid).unwrap_or_default();
             let arguments = system::arguments(pid);
             let folder = system::working_folder(pid);
+            let started = starts.get(&pid).copied();
+            let origin = self.origins.read(
+                &Subject {
+                    pid,
+                    started,
+                    program: &program,
+                    arguments: &arguments,
+                    folder: folder.as_deref(),
+                },
+                &parents,
+                &home,
+            );
             processes.push(Process {
                 pid,
                 name: describe::name(&program, &arguments),
@@ -147,12 +163,12 @@ impl Scanner {
                 cpu_time: seconds(usage.cpu_nanos),
                 memory: usage.memory,
                 children: children(&below[&pid], &usages, cpu),
-                uptime: starts
-                    .get(&pid)
-                    .map_or(0, |start| now.saturating_sub(*start)),
+                uptime: started.map_or(0, |start| now.saturating_sub(start)),
                 ports: merge(&listeners),
+                origin,
             });
         }
+        self.origins.keep(|pid| pids.contains(&pid));
         self.last = Some((Instant::now(), cpu_times(&usages)));
 
         Snapshot {

@@ -3,7 +3,9 @@ compile_error!("Porthog does not run on this system yet.");
 
 mod arguments;
 mod describe;
+mod git;
 mod icon;
+mod origin;
 mod print;
 mod scan;
 mod server;

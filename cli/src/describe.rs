@@ -187,13 +187,13 @@ pub fn group(program: &str) -> Group {
 }
 
 /// `Wispr Flow` for `/Applications/Wispr Flow.app/Contents/MacOS/helper`.
-fn app_name(program: &str) -> Option<String> {
+pub fn app_name(program: &str) -> Option<String> {
     let (bundle, _) = program.split_once(".app/")?;
     Some(file_name(bundle).to_string())
 }
 
 /// Without the ending that every program on Windows has.
-fn file_name(path: &str) -> &str {
+pub fn file_name(path: &str) -> &str {
     let file = path.rsplit(SEPARATORS).next().unwrap_or(path);
     match file
         .len()

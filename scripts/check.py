@@ -8,6 +8,7 @@ import pathlib
 import platform
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -89,7 +90,10 @@ def connections(pid):
 def check(folder, started):
     project = folder / "shop"
     (project / "src").mkdir(parents=True)
-    (project / "package.json").write_text("{}")
+    (project / "package.json").write_text('{"scripts": {"dev": "node server.js"}}')
+    (project / "server.js").write_text("require('http').createServer().listen(8911, '127.0.0.1')")
+    (project / ".git").mkdir()
+    (project / ".git/HEAD").write_text("ref: refs/heads/feat/cart\n")
 
     def start(*command, cwd=project / "src"):
         started.append(subprocess.Popen(command, cwd=cwd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
@@ -117,6 +121,30 @@ def check(folder, started):
     assert web["ports"][0]["open"] is True
     # Some computers take a minute to start this server.
     assert abs(web["uptime"] - uptime) <= 2, (web["uptime"], uptime)
+    origin = web["origin"]
+    print("origin:", origin)
+    assert abs(origin["started"] - before) <= 2
+    assert origin["runtime"]["name"] == "Python"
+    # Some systems do not say the version anywhere, but a wrong one is an error.
+    assert platform.python_version().startswith(origin["runtime"]["version"] or "")
+    assert origin["git"] == {"branch": "feat/cart", "commit": None, "worktree": False}
+    assert origin["script"] is None
+
+    if shutil.which("npm"):
+        npm = start(shutil.which("npm"), "run", "dev", "--", "--token=secret")
+        wait_for(8911)
+        site = on(8911, snapshot()["processes"])
+        origin = site["origin"]
+        print("npm script:", origin)
+        assert origin["script"] == "npm run dev"
+        assert "secret" not in json.dumps(origin)
+        version = subprocess.check_output(["node", "--version"], text=True).strip().lstrip("v")
+        assert origin["runtime"]["name"] == "Node.js"
+        assert version.startswith(origin["runtime"]["version"] or "")
+        # npm can leave its script running when it ends.
+        os.kill(site["pid"], signal.SIGTERM)
+        npm.wait()
+
     if SYSTEM == "Linux":
         rss = int(subprocess.check_output(["ps", "-o", "rss=", "-p", str(server.pid)])) * 1024
         print("memory:", web["memory"], "and ps says", rss)

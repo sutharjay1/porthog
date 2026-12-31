@@ -4,6 +4,29 @@ New in Porthog, newest first. The page at
 [porthog.dev/changelog](https://porthog.dev/changelog) is made from this file.
 [CONTRIBUTING.md](CONTRIBUTING.md#changelog) shows how to add a release.
 
+## 0.4.0: More in an open row
+
+2026-12-31
+
+Click a row in the browser view to see where a process comes from and what it
+has been doing.
+
+- **Memory and CPU over time.** Two charts show both since you opened the page.
+  Point at one to read an earlier value. The history stays in the page and is
+  gone when you close it.
+- **Idle time.** The row says how long the process has been idle and how much
+  memory it holds meanwhile.
+- **The real total.** See its share of your system's memory, and its memory
+  together with all child processes.
+- **Git branch.** Tell two worktrees of one project apart.
+- **Start.** See the exact time, and what started the process, such as VS Code,
+  Terminal or Claude.
+- **Script and runtime.** See `pnpm dev` and Node.js 22.24.0 instead of only
+  `next-server`.
+
+Porthog leaves out what it cannot tell. For scripts, `porthog --json` has three
+new fields per process: `cpuTime`, `children` and `origin`.
+
 ## 0.3.0: Windows
 
 2026-12-31
