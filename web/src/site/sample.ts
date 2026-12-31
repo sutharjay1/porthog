@@ -1,5 +1,5 @@
 import type { History } from "@/ports/history"
-import type { Process, Snapshot } from "@/ports/types"
+import type { Origin, Process, Snapshot } from "@/ports/types"
 
 const MB = 1024 ** 2
 const GB = 1024 ** 3
@@ -12,6 +12,7 @@ type Sample = Pick<Process, "name" | "cpu" | "uptime" | "command"> & {
   project?: string
   app?: boolean
   children?: { pids: number[]; cpu: number; mb: number }
+  origin?: Partial<Origin>
 }
 
 const samples: Sample[] = [
@@ -26,6 +27,12 @@ const samples: Sample[] = [
     uptime: 8040,
     command: "next-server (v16.5.3)",
     children: { pids: [30271, 30272], cpu: 6.2, mb: 318 },
+    origin: {
+      by: "VS Code",
+      script: "pnpm dev",
+      runtime: { name: "Node.js", version: "22.24.0" },
+      git: { branch: "feat/checkout", commit: null, worktree: true },
+    },
   },
   {
     pid: 27114,
@@ -37,6 +44,12 @@ const samples: Sample[] = [
     uptime: 11580,
     command: "node /Users/you/code/admin/node_modules/.bin/vite",
     children: { pids: [27120], cpu: 0, mb: 24 },
+    origin: {
+      by: "Terminal",
+      script: "npm run dev",
+      runtime: { name: "Node.js", version: "22.24.0" },
+      git: { branch: "main", commit: null, worktree: false },
+    },
   },
   {
     pid: 902,
@@ -57,6 +70,12 @@ const samples: Sample[] = [
     uptime: 2460,
     command:
       "node /Users/you/code/webhooks/node_modules/wrangler/wrangler-dist/cli.js dev",
+    origin: {
+      by: "Claude",
+      script: "pnpm dev",
+      runtime: { name: "Node.js", version: "22.24.0" },
+      git: { branch: "fix/retries", commit: null, worktree: false },
+    },
   },
   {
     pid: 674,
@@ -72,13 +91,15 @@ const samples: Sample[] = [
   },
 ]
 
+const now = Math.floor(Date.now() / 1000)
+
 export const sample: Snapshot = {
   cores: 10,
   totalMemory: 16 * GB,
   system: "macos",
   hidden: [],
   processes: samples.map(
-    ({ mb, ports, open, project, app, children, ...process }) => ({
+    ({ mb, ports, open, project, app, children, origin, ...process }) => ({
       ...process,
       group: app ? "app" : "dev",
       project: project ?? null,
@@ -97,6 +118,14 @@ export const sample: Snapshot = {
         addresses: [open ? "0.0.0.0" : "127.0.0.1"],
         open: open ?? false,
       })),
+      origin: {
+        started: now - process.uptime,
+        by: null,
+        script: null,
+        runtime: null,
+        git: null,
+        ...origin,
+      },
     })
   ),
 }

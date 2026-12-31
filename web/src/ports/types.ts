@@ -28,6 +28,7 @@ export interface Process {
   /** Seconds. */
   uptime: number
   ports: Port[]
+  origin: Origin
 }
 
 /** Every process that a process started, at any depth, added up. One of them
@@ -44,4 +45,24 @@ export interface Port {
   addresses: string[]
   /** Other devices on the network can try to connect. */
   open: boolean
+}
+
+/** What started a process, and from where. Null when Porthog cannot tell. */
+export interface Origin {
+  /** Seconds since 1970. */
+  started: number | null
+  /** The app or tool that started it, such as `VS Code`. */
+  by: string | null
+  /** Such as `pnpm dev`. */
+  script: string | null
+  runtime: { name: string; version: string | null } | null
+  git: Checkout | null
+}
+
+export interface Checkout {
+  branch: string | null
+  /** Set when no branch is checked out. */
+  commit: string | null
+  /** An extra folder that `git worktree` made. */
+  worktree: boolean
 }

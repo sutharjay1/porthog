@@ -3,6 +3,7 @@ import { fontWeights } from "@/lib/font-weight"
 import { Fact, Facts } from "@/ports/facts"
 import { formatUptime } from "@/ports/format"
 import type { History } from "@/ports/history"
+import { Origin } from "@/ports/origin"
 import type { Process, Snapshot } from "@/ports/types"
 import { Usage } from "@/ports/usage"
 
@@ -23,6 +24,7 @@ export function Details({ process, snapshot, history }: DetailsProps) {
       <Usage process={process} snapshot={snapshot} history={history} />
       <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2">
         <Network process={process} />
+        <Origin process={process} />
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {process.folder && (

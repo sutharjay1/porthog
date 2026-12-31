@@ -55,6 +55,24 @@ export function formatTotal(bytes: number) {
   return `${Math.round(bytes / 1024 ** 3)}\u00a0GB`
 }
 
+/** `Today at 2:14 PM`, in the way the visitor writes times. */
+export function formatStart(seconds: number, now = new Date()) {
+  const start = new Date(seconds * 1000)
+  const time = start.toLocaleTimeString(undefined, { timeStyle: "short" })
+  const yesterday = new Date(now)
+  yesterday.setDate(now.getDate() - 1)
+  const isOn = (day: Date) => start.toDateString() === day.toDateString()
+  if (isOn(now)) return `Today at ${time}`
+  if (isOn(yesterday)) return `Yesterday at ${time}`
+  const sameYear = start.getFullYear() === now.getFullYear()
+  const date = start.toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: sameYear ? undefined : "numeric",
+  })
+  return `${date} at ${time}`
+}
+
 export function count(amount: number, one: string, many: string) {
   return `${amount} ${amount === 1 ? one : many}`
 }
