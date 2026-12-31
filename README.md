@@ -59,7 +59,7 @@ to the theme button, and it opens with blocks every time. The bigger the block,
 the more memory the process takes, and the largest is orange. **Size by** changes
 that to CPU. A very small process gets a block that is still large enough to
 press. The two buttons next to the search field switch the view until you close
-or reload the page.
+or reload the page. Press `/` to search.
 
 Both show the logo of each tool and, on a Mac, the icon of each app. Only the
 smallest blocks have no room for it. Click a block or a row for its folder, its
