@@ -108,6 +108,7 @@ struct ProcessRecord {
     name: UNICODE_STRING,
     priority: i32,
     pid: usize,
+    parent: usize,
 }
 
 /// Calls `read` for every process. This also covers the processes of the
@@ -173,6 +174,16 @@ pub fn starts(_pids: &[i32]) -> HashMap<i32, u64> {
         }
     });
     starts
+}
+
+/// The process that started each process. Windows keeps the number of a
+/// parent that has ended, and can give that number to a newer process.
+pub fn parents() -> HashMap<i32, i32> {
+    let mut parents = HashMap::new();
+    each_process(|record| {
+        parents.insert(record.pid as i32, record.parent as i32);
+    });
+    parents
 }
 
 /// A process that Windows let us look into.

@@ -48,7 +48,7 @@ pub fn listening() -> Listening {
     }
 }
 
-fn pids() -> Vec<i32> {
+pub(super) fn pids() -> Vec<i32> {
     // SAFETY: the first call only asks for a count. The second one gets the
     // real size of the buffer in bytes.
     unsafe {
@@ -165,6 +165,10 @@ fn ticks_to_nanos(ticks: u64) -> u64 {
 /// Seconds since 1970 when the process started.
 pub(super) fn started_at(pid: i32) -> Option<u64> {
     pid_info::<libc::proc_bsdinfo>(pid, PROC_PIDTBSDINFO).map(|info| info.pbi_start_tvsec)
+}
+
+pub(super) fn parent(pid: i32) -> Option<i32> {
+    pid_info::<libc::proc_bsdinfo>(pid, PROC_PIDTBSDINFO).map(|info| info.pbi_ppid as i32)
 }
 
 pub fn working_folder(pid: i32) -> Option<String> {
