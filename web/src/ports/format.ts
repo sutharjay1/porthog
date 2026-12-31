@@ -50,8 +50,9 @@ export function formatShare(bytes: number, total: number) {
   return percent < 0.1 ? "Under 0.1%" : `${percent.toFixed(1)}%`
 }
 
+/** Has a space that never breaks a line, for use inside sentences. */
 export function formatTotal(bytes: number) {
-  return `${Math.round(bytes / 1024 ** 3)} GB`
+  return `${Math.round(bytes / 1024 ** 3)}\u00a0GB`
 }
 
 export function count(amount: number, one: string, many: string) {
