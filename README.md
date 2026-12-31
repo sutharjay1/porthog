@@ -45,7 +45,7 @@ The [changelog](CHANGELOG.md) lists what is new in each release.
 | Command | What it does |
 | --- | --- |
 | `porthog` | Lists every port in use, largest memory first |
-| `porthog ui` | Shows the same ports in your browser, as a table or as blocks |
+| `porthog ui` | Shows the same ports in your browser, as blocks or as a table |
 | `porthog 3000` | Shows what runs on one port |
 | `porthog --sort cpu` | Sorts by `memory`, `cpu` or `port` |
 | `porthog --dev` | Leaves out the system and installed apps |
@@ -54,8 +54,8 @@ The [changelog](CHANGELOG.md) lists what is new in each release.
 A process that listens on several ports takes one row, so its memory counts
 once. CPU is a share of one core, so a busy process can pass 100%.
 
-The browser view opens with a table. The two buttons next to the search field
-switch between the table and blocks, and your browser remembers which one you
+The browser view opens with blocks. The two buttons next to the search field
+switch between blocks and a table, and your browser remembers which one you
 picked. The bigger the block, the more memory the process takes, and the largest
 is orange. **Size by** changes that to CPU. A very small process gets a block that
 is still large enough to press. Press `/` to search.

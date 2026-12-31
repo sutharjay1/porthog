@@ -4,7 +4,7 @@ export const views = ["blocks", "table"] as const
 export type View = (typeof views)[number]
 
 /** What someone sees who has not picked one yet. */
-const FIRST: View = "table"
+const FIRST: View = "blocks"
 const KEY = "porthog-view"
 
 export function readView(): View {
