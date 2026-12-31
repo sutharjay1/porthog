@@ -49,7 +49,7 @@ pub struct Process {
 pub struct Snapshot {
     pub cores: usize,
     pub total_memory: u64,
-    /// `macos` or `linux`.
+    /// `macos`, `linux` or `windows`.
     pub system: &'static str,
     pub processes: Vec<Process>,
     /// Ports in use by processes that only an administrator can see.
@@ -87,11 +87,14 @@ impl Scanner {
             .map(|home| home.to_string_lossy().into_owned())
             .unwrap_or_default();
 
+        let pids = pids(&listening);
+        let usages = system::usages(&pids);
+        let starts = system::starts(&pids);
         let mut after = HashMap::new();
         let mut processes = Vec::new();
         for (pid, listeners) in listening {
             // A process can end while we look at it.
-            let Some(usage) = system::usage(pid) else {
+            let Some(usage) = usages.get(&pid) else {
                 continue;
             };
             after.insert(pid, usage.cpu_nanos);
@@ -116,7 +119,9 @@ impl Scanner {
                     cpu_percent(usage.cpu_nanos.saturating_sub(*before), elapsed)
                 }),
                 memory: usage.memory,
-                uptime: system::started_at(pid).map_or(0, |start| now.saturating_sub(start)),
+                uptime: starts
+                    .get(&pid)
+                    .map_or(0, |start| now.saturating_sub(*start)),
                 ports: merge(&listeners),
             });
         }
@@ -133,10 +138,14 @@ impl Scanner {
 }
 
 fn read_cpu(listening: &[(i32, Vec<system::Listener>)]) -> HashMap<i32, u64> {
-    listening
-        .iter()
-        .filter_map(|(pid, _)| Some((*pid, system::usage(*pid)?.cpu_nanos)))
+    system::usages(&pids(listening))
+        .into_iter()
+        .map(|(pid, usage)| (pid, usage.cpu_nanos))
         .collect()
+}
+
+fn pids(listening: &[(i32, Vec<system::Listener>)]) -> Vec<i32> {
+    listening.iter().map(|(pid, _)| *pid).collect()
 }
 
 /// Rounded to one decimal, which is all a short sample can tell.

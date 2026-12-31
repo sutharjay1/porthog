@@ -4,6 +4,16 @@ New in Porthog, newest first. The page at
 [porthog.dev/changelog](https://porthog.dev/changelog) is made from this file.
 [CONTRIBUTING.md](CONTRIBUTING.md#changelog) shows how to add a release.
 
+## 0.3.0: Windows
+
+2026-12-31
+
+Porthog now runs on Windows 10 and 11, on x86-64 and ARM64. Paste this into
+PowerShell: `irm https://porthog.dev/install.ps1 | iex`
+
+- **Every port.** Windows tells Porthog who uses each port, so none are left out.
+- **Memory.** The number is the one that Task Manager shows.
+
 ## 0.2.0: Linux and Intel Macs
 
 2026-12-31

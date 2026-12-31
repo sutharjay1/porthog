@@ -1,17 +1,23 @@
 //! What Porthog asks the operating system. Each system has its own file with
 //! the same functions, and the tests here run on all of them.
 
+#[cfg(unix)]
+use std::collections::HashMap;
 use std::net::IpAddr;
 
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(windows)]
+mod windows;
 
 #[cfg(target_os = "linux")]
 pub use linux::*;
 #[cfg(target_os = "macos")]
 pub use macos::*;
+#[cfg(windows)]
+pub use windows::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Listener {
@@ -36,9 +42,50 @@ pub struct Usage {
     pub memory: u64,
 }
 
+/// Leaves out processes that have ended. Windows answers for all processes at
+/// once, so it has its own version of this and of `starts`.
+#[cfg(unix)]
+pub fn usages(pids: &[i32]) -> HashMap<i32, Usage> {
+    pids.iter()
+        .filter_map(|pid| Some((*pid, usage(*pid)?)))
+        .collect()
+}
+
+/// Seconds since 1970 when each process started.
+#[cfg(unix)]
+pub fn starts(pids: &[i32]) -> HashMap<i32, u64> {
+    pids.iter()
+        .filter_map(|pid| Some((*pid, started_at(*pid)?)))
+        .collect()
+}
+
+/// How many characters fit on one line.
+#[cfg(unix)]
+pub fn terminal_width() -> Option<usize> {
+    // SAFETY: the call fills in the struct or reports an error.
+    unsafe {
+        let mut size: libc::winsize = std::mem::zeroed();
+        let read = libc::ioctl(libc::STDOUT_FILENO, libc::TIOCGWINSZ, &mut size);
+        (read == 0 && size.ws_col > 0).then_some(size.ws_col as usize)
+    }
+}
+
+#[cfg(unix)]
+pub fn terminal_has_color() -> bool {
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn usage(pid: i32) -> Option<Usage> {
+        usages(&[pid]).remove(&pid)
+    }
+
+    fn started_at(pid: i32) -> Option<u64> {
+        starts(&[pid]).remove(&pid)
+    }
 
     fn own_pid() -> i32 {
         std::process::id() as i32

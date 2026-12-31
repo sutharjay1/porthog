@@ -14,7 +14,7 @@ import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
 import { icons } from "@/ports/icons"
 import { PortsView } from "@/ports/ports-view"
-import { CopyInstall, InstallCommand } from "@/site/copy-install"
+import { CopyInstall, InstallCommands } from "@/site/copy-install"
 import { Frame } from "@/site/frame"
 import { PortBlocks } from "@/site/port-blocks"
 import { sample } from "@/site/sample"
@@ -163,7 +163,7 @@ const facts = [
   },
   {
     icon: icons.remove,
-    text: "It is one file. Delete ~/.local/bin/porthog to remove it.",
+    text: "It is one file. Delete that file to remove it.",
   },
 ]
 
@@ -172,9 +172,9 @@ function Install() {
     <section className="flex flex-col gap-6">
       <SectionHeading
         title="Install it with one line"
-        text="For macOS and Linux. Paste this into a terminal, then run porthog."
+        text="Paste the line for your system into a terminal, then run porthog."
       />
-      <InstallCommand />
+      <InstallCommands />
       <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-3">
         {facts.map(({ icon: Icon, text }) => (
           <li

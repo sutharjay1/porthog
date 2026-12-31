@@ -109,7 +109,7 @@ fn parse_address(text: &str) -> Option<IpAddr> {
     }
 }
 
-pub fn usage(pid: i32) -> Option<Usage> {
+pub(super) fn usage(pid: i32) -> Option<Usage> {
     let stat = Stat::read(pid)?;
     // The resident size, which `top` shows as RES.
     let pages: u64 = fs::read_to_string(format!("/proc/{pid}/statm"))
@@ -125,7 +125,7 @@ pub fn usage(pid: i32) -> Option<Usage> {
 }
 
 /// Seconds since 1970 when the process started.
-pub fn started_at(pid: i32) -> Option<u64> {
+pub(super) fn started_at(pid: i32) -> Option<u64> {
     static BOOT: OnceLock<Option<u64>> = OnceLock::new();
     let boot = (*BOOT.get_or_init(|| {
         let stat = fs::read_to_string("/proc/stat").ok()?;

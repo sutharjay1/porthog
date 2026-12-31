@@ -1,4 +1,4 @@
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
 compile_error!("Porthog does not run on this system yet.");
 
 mod arguments;
@@ -125,21 +125,24 @@ fn hidden_ports(ports: &[u16]) -> String {
 /// Starts the browser and carries on. On Linux the browser itself can be what
 /// was started, and that only ends when someone closes it.
 fn open_browser(url: &str) {
-    use std::os::unix::process::CommandExt;
-
-    let opener = if cfg!(target_os = "macos") {
-        "/usr/bin/open"
+    let (opener, before): (_, &[_]) = if cfg!(target_os = "macos") {
+        ("/usr/bin/open", &[])
+    } else if cfg!(windows) {
+        ("rundll32", &["url.dll,FileProtocolHandler"])
     } else {
-        "xdg-open"
+        ("xdg-open", &[])
     };
-    let started = std::process::Command::new(opener)
+    let mut command = std::process::Command::new(opener);
+    command
+        .args(before)
         .arg(url)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        // Control C must stop Porthog and leave the browser alone.
-        .process_group(0)
-        .spawn();
+        .stderr(Stdio::null());
+    // Control C must stop Porthog and leave the browser alone.
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    let started = command.spawn();
     let failed = format!("Could not open the browser. Open {url} yourself.");
     match started {
         Ok(mut browser) => {
@@ -169,14 +172,9 @@ fn style() -> Style {
             width: None,
         };
     }
-    // SAFETY: the call fills in the struct or reports an error.
-    let width = unsafe {
-        let mut size: libc::winsize = std::mem::zeroed();
-        let read = libc::ioctl(libc::STDOUT_FILENO, libc::TIOCGWINSZ, &mut size);
-        (read == 0 && size.ws_col > 0).then_some(size.ws_col as usize)
-    };
+    let wanted = std::env::var_os("NO_COLOR").is_none_or(|value| value.is_empty());
     Style {
-        color: std::env::var_os("NO_COLOR").is_none_or(|value| value.is_empty()),
-        width,
+        color: wanted && system::terminal_has_color(),
+        width: system::terminal_width(),
     }
 }

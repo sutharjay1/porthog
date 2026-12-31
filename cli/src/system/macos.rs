@@ -131,7 +131,7 @@ fn parse_listener(info: &[u8; socket_layout::SIZE]) -> Option<Listener> {
     (port != 0).then_some(Listener { port, address })
 }
 
-pub fn usage(pid: i32) -> Option<Usage> {
+pub(super) fn usage(pid: i32) -> Option<Usage> {
     // SAFETY: the buffer is the struct that this flavor fills in.
     let info = unsafe {
         let mut info: libc::rusage_info_v4 = zeroed();
@@ -163,7 +163,7 @@ fn ticks_to_nanos(ticks: u64) -> u64 {
 }
 
 /// Seconds since 1970 when the process started.
-pub fn started_at(pid: i32) -> Option<u64> {
+pub(super) fn started_at(pid: i32) -> Option<u64> {
     pid_info::<libc::proc_bsdinfo>(pid, PROC_PIDTBSDINFO).map(|info| info.pbi_start_tvsec)
 }
 

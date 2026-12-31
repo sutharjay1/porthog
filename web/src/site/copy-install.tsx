@@ -7,7 +7,19 @@ import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
 import { trackCopy } from "@/site/analytics"
 
-const command = ["curl -fsSL", "https://porthog.dev/install.sh | sh"]
+/** Each in two parts, so that a phone can break the line between them. */
+const commands = {
+  unix: ["curl -fsSL", "https://porthog.dev/install.sh | sh"],
+  windows: ["irm", "https://porthog.dev/install.ps1 | iex"],
+}
+
+type System = keyof typeof commands
+
+const names = { unix: "macOS and Linux", windows: "Windows, in PowerShell" }
+
+function visitorSystem(): System {
+  return navigator.userAgent.includes("Windows") ? "windows" : "unix"
+}
 
 type Status = "idle" | "copied" | "failed"
 
@@ -16,11 +28,11 @@ function useCopyCommand() {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  async function copy() {
+  async function copy(system: System) {
     clearTimeout(timer.current)
     let copied = true
     try {
-      await navigator.clipboard.writeText(command.join(" "))
+      await navigator.clipboard.writeText(commands[system].join(" "))
       trackCopy("install")
     } catch {
       copied = false
@@ -77,7 +89,10 @@ export function CopyInstall() {
   const { status, copy } = useCopyCommand()
   return (
     <>
-      <Button onClick={copy} aria-label="Copy install command">
+      <Button
+        onClick={() => copy(visitorSystem())}
+        aria-label="Copy install command"
+      >
         <CopyLabel status={status} idle="Copy install command" />
       </Button>
       <Announce status={status} />
@@ -85,44 +100,56 @@ export function CopyInstall() {
   )
 }
 
-export function InstallCommand() {
+export function InstallCommands() {
+  return (
+    <div className="flex flex-col gap-4">
+      <InstallCommand system="unix" />
+      <InstallCommand system="windows" />
+    </div>
+  )
+}
+
+function InstallCommand({ system }: { system: System }) {
   const corners = useShape()
   const text = useRef<HTMLElement>(null)
   const { status, copy } = useCopyCommand()
 
   async function copyOrSelect() {
     // Select it when the browser refuses, so that one key press copies it.
-    if (!(await copy()) && text.current)
+    if (!(await copy(system)) && text.current)
       getSelection()?.selectAllChildren(text.current)
   }
 
+  const [start, rest] = commands[system]
   return (
-    <div
-      className={cn(
-        corners.container,
-        "relative flex w-full items-center justify-between gap-3 bg-active p-2 pl-4 max-sm:px-3 max-sm:py-4"
-      )}
-    >
-      <code
-        ref={text}
-        className={cn(typeClass("body"), "font-mono max-sm:text-[12px]")}
+    <div className="flex flex-col gap-2">
+      <h3 className={typeClass("body")}>{names[system]}</h3>
+      <div
+        className={cn(
+          corners.container,
+          "relative flex w-full items-center justify-between gap-3 bg-active p-2 pl-4 max-sm:px-3 max-sm:py-4"
+        )}
       >
-        {command[0]}{" "}
-        {/* Moves to the next line whole, so a phone never strands "sh". */}
-        <span className="inline-block wrap-anywhere">{command[1]}</span>
-      </code>
-      {/* On a phone it sits beside the short first line. */}
-      <span className="flex max-sm:absolute max-sm:top-2 max-sm:right-2">
-        <Button
-          variant="secondary"
-          size="compact"
-          onClick={copyOrSelect}
-          aria-label="Copy install command"
+        <code
+          ref={text}
+          className={cn(typeClass("body"), "font-mono max-sm:text-[12px]")}
         >
-          <CopyLabel status={status} idle="Copy" iconSize={14} />
-        </Button>
-      </span>
-      <Announce status={status} />
+          {start} {/* On a line of its own on a phone, clear of the button. */}
+          <span className="block wrap-anywhere sm:inline-block">{rest}</span>
+        </code>
+        {/* On a phone it sits beside the short first line. */}
+        <span className="flex max-sm:absolute max-sm:top-2 max-sm:right-2">
+          <Button
+            variant="secondary"
+            size="compact"
+            onClick={copyOrSelect}
+            aria-label={`Copy the command for ${names[system]}`}
+          >
+            <CopyLabel status={status} idle="Copy" iconSize={14} />
+          </Button>
+        </span>
+        <Announce status={status} />
+      </div>
     </div>
   )
 }
