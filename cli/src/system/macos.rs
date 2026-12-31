@@ -14,12 +14,24 @@ use super::{Listener, Listening, Usage};
 
 const PROC_PIDLISTFDS: c_int = 1;
 const PROC_PIDTBSDINFO: c_int = 3;
+/// Unlike the longer version, this also answers for processes of other users.
+const PROC_PIDT_SHORTBSDINFO: c_int = 13;
 const PROC_PIDVNODEPATHINFO: c_int = 9;
 const PROC_PIDFDSOCKETINFO: c_int = 3;
 const FD_TYPE_SOCKET: u32 = 2;
 const SOCKET_KIND_TCP: i32 = 2;
 const TCP_LISTEN: i32 = 1;
 const VERSION_IPV6: u8 = 2;
+
+/// `struct proc_bsdshortinfo` from `sys/proc_info.h`, which the libc crate
+/// does not declare.
+#[repr(C)]
+struct ShortInfo {
+    pid: u32,
+    parent: u32,
+    /// Group, state, name, flags and users.
+    rest: [u32; 14],
+}
 
 /// Where the fields sit in `struct socket_fdinfo` from `sys/proc_info.h`.
 /// The libc crate does not declare that struct.
@@ -168,7 +180,7 @@ pub(super) fn started_at(pid: i32) -> Option<u64> {
 }
 
 pub(super) fn parent(pid: i32) -> Option<i32> {
-    pid_info::<libc::proc_bsdinfo>(pid, PROC_PIDTBSDINFO).map(|info| info.pbi_ppid as i32)
+    pid_info::<ShortInfo>(pid, PROC_PIDT_SHORTBSDINFO).map(|info| info.parent as i32)
 }
 
 pub fn working_folder(pid: i32) -> Option<String> {

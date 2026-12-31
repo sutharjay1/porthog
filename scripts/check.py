@@ -27,6 +27,10 @@ SEES_ALL = SUDO or SYSTEM == "Windows"
 # Listens, and keeps one core busy.
 BUSY = "import socket\ns = socket.create_server(('127.0.0.1', 8902))\nwhile True: pass"
 
+# Listens, and starts a process that holds 100 MB and starts one more.
+CHILD = "import subprocess, sys, time\nheld = b'x' * 100_000_000\nsubprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\ntime.sleep(60)"
+FAMILY = f"import socket, subprocess, sys, time\ns = socket.create_server(('127.0.0.1', 8904))\nsubprocess.Popen([sys.executable, '-c', {CHILD!r}])\ntime.sleep(60)"
+
 
 def run(*arguments, sudo=False):
     command = [*(SUDO if sudo and SUDO else []), PROGRAM, *arguments]
@@ -137,6 +141,16 @@ def check(folder, started):
     assert spinning["pid"] == busy.pid
     assert 60 <= spinning["cpu"] <= 130
     assert spinning["ports"][0]["open"] is False
+
+    start(sys.executable, "-c", FAMILY)
+    wait_for(8904)
+    time.sleep(2)
+    family = on(8904, snapshot()["processes"])
+    print("family:", family["memory"], family["children"])
+    # Some versions of Python on Windows start through a small launcher.
+    assert len(family["children"]["pids"]) == 2 or SYSTEM == "Windows" and len(family["children"]["pids"]) >= 2
+    assert family["children"]["memory"] > 100_000_000 > family["memory"]
+    assert web["children"]["pids"] == [], web
 
     text = run("8901")
     assert text.returncode == 0 and "Python http.server" in text.stdout, text
