@@ -24,7 +24,7 @@ export function SettingsButton({ tunnels = [] }: { tunnels?: Tunnel[] }) {
   const corners = useShape()
   const popup = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
-  // The settings would cover the search field.
+  // The key goes on to the search field.
   useShortcut("/", () => setOpen(false))
 
   function change(id: Feature, on: boolean) {

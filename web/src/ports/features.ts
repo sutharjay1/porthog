@@ -3,11 +3,6 @@ import { useSyncExternalStore } from "react"
 /** What someone can turn on in the settings. All of it starts off. */
 export const features = [
   {
-    id: "blocks",
-    title: "Block view",
-    description: "Always opens with blocks. When off, the table opens.",
-  },
-  {
     id: "phone",
     title: "Open on phone",
     description:
