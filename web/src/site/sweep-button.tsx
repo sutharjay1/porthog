@@ -1,6 +1,8 @@
 import { Button, type ButtonProps } from "@/components/ui/button"
 import type { IconComponent } from "@/lib/icon-context"
+import { fontWeights } from "@/lib/font-weight"
 import { nestedRadius, useShape } from "@/lib/shape-context"
+import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
 
 export interface Face {
@@ -40,9 +42,12 @@ export function SweepButton({
   face,
   swept = false,
   className,
+  style,
   ...props
 }: SweepButtonProps) {
-  const radius = nestedRadius(useShape().bgRadius, inset)
+  const { containerRadius } = useShape()
+  // The button draws its last px as a shadow, which adds 1px to the curve.
+  const tileRadius = nestedRadius(containerRadius + 1, inset)
 
   // Drawn twice in the same place: dark on the button, light on the tile. The
   // tile's edge cuts between them, so every letter can be read on the way.
@@ -50,6 +55,7 @@ export function SweepButton({
     <span
       className={cn(
         motion,
+        typeClass("subtitle"),
         "grid h-9 items-center pr-2 pl-10 transition-transform swept:-translate-x-8"
       )}
     >
@@ -70,12 +76,22 @@ export function SweepButton({
   )
 
   return (
-    <Button data-swept={swept || undefined} className={className} {...props}>
+    <Button
+      data-swept={swept || undefined}
+      className={className}
+      style={{ borderRadius: containerRadius, ...style }}
+      {...props}
+    >
       {/* Leaves 4px of the button's own padding around the tile. */}
       <span
         aria-hidden
         className="relative -mx-3 block"
-        style={{ "--tile-radius": `${radius}px` } as React.CSSProperties}
+        style={
+          {
+            "--tile-radius": `${tileRadius}px`,
+            fontVariationSettings: fontWeights.semibold,
+          } as React.CSSProperties
+        }
       >
         {labels}
         {/* A press takes 1px off every side, as it does on the button. */}

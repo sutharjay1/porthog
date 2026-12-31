@@ -7,6 +7,8 @@ Read this before you build or change anything people see, on the website or in
 
 - **Every control and surface has rounded corners, never sharp ones.** Buttons,
   tabs, tables, cards and fields take them from `useShape()`.
+- **Curves inside curves are concentric.** The inner radius is the outer radius
+  minus the gap between them. `nestedRadius()` works it out.
 
 ## Components and icons
 
