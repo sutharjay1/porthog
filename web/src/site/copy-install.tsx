@@ -83,12 +83,12 @@ export function CopyInstall() {
   return (
     <>
       <SweepButton
-        faces={useFaces("Copy install command")}
+        faces={useFaces("Copy command")}
         face={status}
         // A phone has no hover, so there the copy itself stretches the tile.
         swept={status !== "idle"}
         onClick={copy}
-        aria-label="Copy install command"
+        aria-label="Copy command"
       />
       <Announce status={status} />
     </>
