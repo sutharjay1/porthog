@@ -45,7 +45,7 @@ The [changelog](CHANGELOG.md) lists what is new in each release.
 | Command | What it does |
 | --- | --- |
 | `porthog` | Lists every port in use, largest memory first |
-| `porthog ui` | Shows the same ports in your browser, as blocks or as a table |
+| `porthog ui` | Shows the same ports in your browser, as a table or as blocks |
 | `porthog 3000` | Shows what runs on one port |
 | `porthog --sort cpu` | Sorts by `memory`, `cpu` or `port` |
 | `porthog --dev` | Leaves out the system and installed apps |
@@ -54,11 +54,12 @@ The [changelog](CHANGELOG.md) lists what is new in each release.
 A process that listens on several ports takes one row, so its memory counts
 once. CPU is a share of one core, so a busy process can pass 100%.
 
-The browser view opens with blocks. The bigger the block, the more memory the
-process takes, and the largest is orange. **Size by** changes that to CPU. A very
-small process gets a block that is still large enough to press. The two buttons
-next to the search field switch between blocks and a table, and your browser
-remembers which one you picked.
+The browser view opens with a table. Turn on **Block view** in the settings, next
+to the theme button, and it opens with blocks every time. The bigger the block,
+the more memory the process takes, and the largest is orange. **Size by** changes
+that to CPU. A very small process gets a block that is still large enough to
+press. The two buttons next to the search field switch the view until you close
+or reload the page.
 
 Both show the logo of each tool and, on a Mac, the icon of each app. Only the
 smallest blocks have no room for it. Click a block or a row for its folder, its
@@ -88,7 +89,7 @@ other devices can try, unless a firewall blocks them.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/ui-dark.png">
-  <img src="docs/ui-light.png" alt="The browser view with example data. Each process is a block, and port 3000 is the largest">
+  <img src="docs/ui-light.png" alt="The browser view with example data and Block view turned on. Each process is a block, and port 3000 is the largest">
 </picture>
 
 ## What it can see
