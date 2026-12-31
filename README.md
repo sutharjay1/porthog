@@ -9,7 +9,10 @@ Find the dev server hogging your system. Porthog is a command for macOS, Linux
 and Windows that shows every localhost port, what runs on it and how much memory
 it takes. Look in the terminal or in your browser.
 
-![Localhost ports drawn as blocks. Port 3000 takes the most memory](web/public/og.png)
+![Porthog in 43 seconds. A dev server on port 3000 takes more and more memory, porthog lists it first, and porthog ui shows its details](docs/launch.webp)
+
+[Download the video with sound](docs/launch.mp4?raw=true). Its ports and projects
+are made up.
 
 ## Install
 
@@ -137,7 +140,7 @@ You need Rust 1.88 or later and Node.js 22 or later.
 ```
 cli/       the command, in Rust. cli/ui holds the built browser view
 web/       the website and the source of the browser view
-docs/      the pictures in this file
+docs/      the pictures and the video in this file
 brand/     the logo files. brand/build.sh draws the icons from them
 scripts/   build and deploy
 ```
