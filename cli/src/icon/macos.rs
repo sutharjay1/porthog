@@ -72,7 +72,7 @@ fn icon_name(app: &str) -> Option<String> {
     }
 }
 
-/// A PNG from an `.icns` file, large enough to stay sharp in a row.
+/// A PNG from an `.icns` file, large enough to stay sharp in a block.
 pub fn png(path: &str) -> Option<Vec<u8>> {
     pick(&fs::read(path).ok()?).map(<[u8]>::to_vec)
 }
@@ -80,8 +80,8 @@ pub fn png(path: &str) -> Option<Vec<u8>> {
 /// The file is a list of pictures: four letters for the kind, four bytes for
 /// the length including these eight, then the picture.
 fn pick(file: &[u8]) -> Option<&[u8]> {
-    // 64, 128, 256 and 512 pixels wide.
-    const KINDS: [&[u8; 4]; 6] = [b"ic12", b"ic07", b"ic08", b"ic13", b"ic09", b"ic14"];
+    // 256, 512, 128 and 64 pixels wide.
+    const KINDS: [&[u8; 4]; 6] = [b"ic08", b"ic13", b"ic09", b"ic14", b"ic07", b"ic12"];
     let mut best: Option<(usize, &[u8])> = None;
     let mut rest = file.strip_prefix(b"icns")?.get(4..)?;
     while let Some((head, _)) = rest.split_first_chunk::<8>() {
@@ -120,10 +120,11 @@ mod tests {
         let file = icns(&[
             (b"ic09", b"\x89PNG large"),
             (b"ic07", b"\x89PNG small"),
-            (b"ic12", b"jpeg 2000"),
+            (b"ic13", b"\x89PNG sharp"),
+            (b"ic08", b"jpeg 2000"),
             (b"info", b"\x89PNG other"),
         ]);
-        assert_eq!(pick(&file), Some(&b"\x89PNG small"[..]));
+        assert_eq!(pick(&file), Some(&b"\x89PNG sharp"[..]));
     }
 
     #[test]
