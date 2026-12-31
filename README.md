@@ -60,6 +60,10 @@ also draws the memory and CPU since you opened the page, says how long the
 process has been idle, and adds up the memory of its child processes. That
 history stays in the page and is gone when you close it.
 
+For a dev server, the row also says which git branch it runs on, what started it
+and when, and its script and runtime, such as `pnpm dev` and Node.js 22.24.0.
+Porthog leaves out what it cannot tell.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/ui-dark.png">
   <img src="docs/ui-light.png" alt="The browser view with example data. The row of port 3000 is open and shows its folder and command">
