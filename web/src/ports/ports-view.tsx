@@ -2,7 +2,6 @@ import { useId, useMemo, useState, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { InputCopy } from "@/components/ui/input-copy"
 import {
   Table,
   TableBody,
@@ -17,6 +16,7 @@ import { Tooltip } from "@/components/ui/tooltip"
 import { fontWeights } from "@/lib/font-weight"
 import { typeClass } from "@/lib/type-scale"
 import { cn } from "@/lib/utils"
+import { Details } from "@/ports/details"
 import { count, formatCpu, formatMemory, formatUptime } from "@/ports/format"
 import { icons } from "@/ports/icons"
 import {
@@ -459,45 +459,5 @@ function PortNumber({ port: { port }, link }: { port: Port; link: boolean }) {
     >
       {port}
     </a>
-  )
-}
-
-function Details({ process }: { process: Process }) {
-  return (
-    <div
-      className="flex flex-col gap-3 pb-2"
-      style={{ fontVariationSettings: fontWeights.normal }}
-    >
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-        {process.ports.map(({ port, addresses, open }) => (
-          <div key={port} className="contents">
-            <dt className="text-foreground">{port}</dt>
-            <dd className="break-words">
-              {`${open ? "Open to your network" : "Only this computer"}, on ${addresses.join(" and ")}`}
-            </dd>
-          </div>
-        ))}
-        {/* The columns that a phone has no room for. */}
-        {[
-          ["Project", process.project],
-          ["CPU", formatCpu(process.cpu)],
-          ["Uptime", formatUptime(process.uptime)],
-        ].map(
-          ([name, value]) =>
-            value && (
-              <div key={name} className="contents sm:hidden">
-                <dt className="text-foreground">{name}</dt>
-                <dd>{value}</dd>
-              </div>
-            )
-        )}
-      </dl>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {process.folder && (
-          <InputCopy label="Folder" value={process.folder} size="compact" />
-        )}
-        <InputCopy label="Command" value={process.command} size="compact" />
-      </div>
-    </div>
   )
 }
