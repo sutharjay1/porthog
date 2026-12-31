@@ -81,6 +81,9 @@ pub fn serve(listener: TcpListener) -> io::Result<()> {
     Ok(())
 }
 
+/// How the answer of Porthog starts.
+const HELLO: &[u8; 15] = b"HTTP/1.1 200 OK";
+
 /// True when Porthog already answers on this port.
 pub fn is_running(port: u16) -> bool {
     let ask = || -> io::Result<String> {
@@ -88,8 +91,15 @@ pub fn is_running(port: u16) -> bool {
         stream.set_read_timeout(Some(Duration::from_millis(500)))?;
         write!(
             stream,
-            "GET /api/hello HTTP/1.1\r\nHost: localhost:{port}\r\n\r\n"
+            "GET /api/hello HTTP/1.1\r\nHost: localhost:{port}\r\nConnection: close\r\n\r\n"
         )?;
+        // Most other servers say no here. Some then keep the connection open,
+        // and waiting for its end would hold up the page.
+        let mut start = [0; HELLO.len()];
+        stream.read_exact(&mut start)?;
+        if start != *HELLO {
+            return Ok(String::new());
+        }
         let mut text = String::new();
         stream.take(1024).read_to_string(&mut text)?;
         Ok(text)
@@ -390,6 +400,26 @@ mod tests {
         assert!(is_running(start()));
         let other = TcpListener::bind("127.0.0.1:0").unwrap();
         assert!(!is_running(other.local_addr().unwrap().port()));
+    }
+
+    #[test]
+    fn does_not_wait_for_a_server_that_stays_connected() {
+        let other = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = other.local_addr().unwrap().port();
+        let (done, wait) = std::sync::mpsc::channel::<()>();
+        let server = thread::spawn(move || {
+            let (mut stream, _) = other.accept().unwrap();
+            let _ = stream.read(&mut [0; 1024]);
+            let _ = stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n");
+            // Holds the connection until the question below has its answer.
+            let _ = wait.recv();
+        });
+        let start = std::time::Instant::now();
+        assert!(!is_running(port));
+        let took = start.elapsed();
+        drop(done);
+        server.join().unwrap();
+        assert!(took < Duration::from_millis(400), "took {took:?}");
     }
 
     #[test]
