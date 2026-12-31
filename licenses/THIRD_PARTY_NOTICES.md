@@ -1,6 +1,6 @@
 # Third-party notices
 
-Porthog is under the MIT license in [LICENSE](LICENSE). It includes the work
+Porthog is under the MIT license in [LICENSE](../LICENSE). It includes the work
 below, which stays under its own license.
 
 ## Logos

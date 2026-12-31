@@ -170,6 +170,6 @@ Found a bug or a tool without its logo?
 [Keyline icons](https://keylineicons.com),
 [Fluid Functionalism](https://www.fluidfunctionalism.com) components and logos
 from [Simple Icons](https://simpleicons.org). Their licenses are in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[licenses/THIRD_PARTY_NOTICES.md](licenses/THIRD_PARTY_NOTICES.md).
 
 [@sutharjay0 on X](https://x.com/sutharjay0)
