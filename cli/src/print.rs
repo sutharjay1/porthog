@@ -222,6 +222,7 @@ mod tests {
             children: Default::default(),
             memory: 636 * 1024 * 1024,
             uptime: 400,
+            network: Default::default(),
             ports: ports
                 .iter()
                 .map(|port| Port {

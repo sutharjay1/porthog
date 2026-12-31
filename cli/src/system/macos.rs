@@ -3,14 +3,15 @@
 //! `lsof` and `ps` give the same facts, but starting them takes far longer
 //! than asking the kernel.
 
+use std::collections::HashMap;
 use std::ffi::CStr;
 use std::mem::{size_of, zeroed};
-use std::net::{Ipv4Addr, Ipv6Addr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::ptr::null_mut;
 
 use libc::{c_int, c_void};
 
-use super::{Listener, Listening, Usage};
+use super::{Connection, Listener, Listening, Usage};
 
 const PROC_PIDLISTFDS: c_int = 1;
 const PROC_PIDTBSDINFO: c_int = 3;
@@ -21,6 +22,7 @@ const PROC_PIDFDSOCKETINFO: c_int = 3;
 const FD_TYPE_SOCKET: u32 = 2;
 const SOCKET_KIND_TCP: i32 = 2;
 const TCP_LISTEN: i32 = 1;
+const TCP_ESTABLISHED: i32 = 4;
 const VERSION_IPV6: u8 = 2;
 
 /// `struct proc_bsdshortinfo` from `sys/proc_info.h`, which the libc crate
@@ -40,8 +42,10 @@ mod socket_layout {
     const INFO: usize = 24;
     pub const KIND: usize = INFO + 232;
     const TCP: usize = INFO + 240;
+    pub const REMOTE_PORT: usize = TCP;
     pub const LOCAL_PORT: usize = TCP + 4;
     pub const VERSION: usize = TCP + 24;
+    pub const REMOTE_ADDRESS: usize = TCP + 32;
     pub const LOCAL_ADDRESS: usize = TCP + 48;
     pub const STATE: usize = TCP + 80;
 }
@@ -49,14 +53,37 @@ mod socket_layout {
 /// The kernel says nothing about sockets of other users, so it cannot tell
 /// that there are hidden ones either.
 pub fn listening() -> Listening {
-    let processes = pids()
-        .into_iter()
-        .map(|pid| (pid, listeners(pid)))
-        .filter(|(_, listeners)| !listeners.is_empty())
-        .collect();
+    let mut processes = Vec::new();
+    let mut connections: HashMap<(SocketAddr, SocketAddr), Vec<i32>> = HashMap::new();
+    for pid in pids() {
+        let mut listeners = Vec::new();
+        for socket in sockets(pid) {
+            match socket {
+                Socket::Listens(listener) => listeners.push(listener),
+                Socket::Connected(local, remote) => {
+                    let pids = connections.entry((local, remote)).or_default();
+                    // A socket can be open twice in one process.
+                    if pids.last() != Some(&pid) {
+                        pids.push(pid);
+                    }
+                }
+            }
+        }
+        if !listeners.is_empty() {
+            processes.push((pid, listeners));
+        }
+    }
     Listening {
         processes,
         hidden: Vec::new(),
+        connections: connections
+            .into_iter()
+            .map(|((local, remote), pids)| Connection {
+                local,
+                remote,
+                pids,
+            })
+            .collect(),
     }
 }
 
@@ -75,9 +102,16 @@ pub(super) fn pids() -> Vec<i32> {
     }
 }
 
-/// Every TCP socket the process listens on. Empty when the process belongs
-/// to another user, because the kernel does not show those.
-fn listeners(pid: i32) -> Vec<Listener> {
+enum Socket {
+    Listens(Listener),
+    /// Its own end comes first.
+    Connected(SocketAddr, SocketAddr),
+}
+
+/// Every TCP socket the process listens on or is connected with. Empty when
+/// the process belongs to another user, because the kernel does not show
+/// those.
+fn sockets(pid: i32) -> Vec<Socket> {
     let mut found = Vec::new();
     for fd in socket_fds(pid) {
         let mut info = [0u8; socket_layout::SIZE];
@@ -92,9 +126,9 @@ fn listeners(pid: i32) -> Vec<Listener> {
             )
         };
         if read as usize == info.len()
-            && let Some(listener) = parse_listener(&info)
+            && let Some(socket) = parse_socket(&info)
         {
-            found.push(listener);
+            found.push(socket);
         }
     }
     found
@@ -124,23 +158,41 @@ fn socket_fds(pid: i32) -> Vec<i32> {
     }
 }
 
-fn parse_listener(info: &[u8; socket_layout::SIZE]) -> Option<Listener> {
+fn parse_socket(info: &[u8; socket_layout::SIZE]) -> Option<Socket> {
     let int = |at: usize| i32::from_ne_bytes(info[at..at + 4].try_into().unwrap());
-    if int(socket_layout::KIND) != SOCKET_KIND_TCP || int(socket_layout::STATE) != TCP_LISTEN {
+    if int(socket_layout::KIND) != SOCKET_KIND_TCP {
         return None;
     }
-    // The port is in network byte order, in the low half of an int.
-    let port = u16::from_be(int(socket_layout::LOCAL_PORT) as u16);
-    let at = socket_layout::LOCAL_ADDRESS;
-    let address = if info[socket_layout::VERSION] & VERSION_IPV6 != 0 {
-        let bytes: [u8; 16] = info[at..at + 16].try_into().unwrap();
-        Ipv6Addr::from(bytes).to_canonical()
-    } else {
-        // An IPv4 address sits in the last four of the sixteen bytes.
-        let bytes: [u8; 4] = info[at + 12..at + 16].try_into().unwrap();
-        Ipv4Addr::from(bytes).into()
+    // A port is in network byte order, in the low half of an int.
+    let port = |at: usize| u16::from_be(int(at) as u16);
+    let address = |at: usize| -> IpAddr {
+        if info[socket_layout::VERSION] & VERSION_IPV6 != 0 {
+            let bytes: [u8; 16] = info[at..at + 16].try_into().unwrap();
+            Ipv6Addr::from(bytes).to_canonical()
+        } else {
+            // An IPv4 address sits in the last four of the sixteen bytes.
+            let bytes: [u8; 4] = info[at + 12..at + 16].try_into().unwrap();
+            Ipv4Addr::from(bytes).into()
+        }
     };
-    (port != 0).then_some(Listener { port, address })
+    let local = SocketAddr::new(
+        address(socket_layout::LOCAL_ADDRESS),
+        port(socket_layout::LOCAL_PORT),
+    );
+    match int(socket_layout::STATE) {
+        TCP_LISTEN if local.port() != 0 => Some(Socket::Listens(Listener {
+            port: local.port(),
+            address: local.ip(),
+        })),
+        TCP_ESTABLISHED => {
+            let remote = SocketAddr::new(
+                address(socket_layout::REMOTE_ADDRESS),
+                port(socket_layout::REMOTE_PORT),
+            );
+            Some(Socket::Connected(local, remote))
+        }
+        _ => None,
+    }
 }
 
 pub(super) fn usage(pid: i32) -> Option<Usage> {

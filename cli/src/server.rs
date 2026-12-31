@@ -8,7 +8,7 @@ use std::thread;
 use std::time::Duration;
 
 use crate::scan::Scanner;
-use crate::{icon, system};
+use crate::{icon, network, system};
 
 const TIMEOUT: Duration = Duration::from_secs(5);
 /// More than any browser sends in its headers.
@@ -126,10 +126,11 @@ fn answer(stream: TcpStream, port: u16, scanner: &Mutex<Scanner>) -> io::Result<
         "/api/hello" => send(&stream, "200 OK", text, b"porthog"),
         "/api/ports" => {
             // A panic in another request must not end this one.
-            let snapshot = scanner
+            let mut snapshot = scanner
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner())
                 .snapshot();
+            network::find_addresses(&mut snapshot.processes);
             let body = serde_json::to_vec(&snapshot)?;
             send(&stream, "200 OK", "application/json", &body)
         }

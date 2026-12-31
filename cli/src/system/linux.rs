@@ -2,21 +2,31 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::OnceLock;
 
-use super::{Listener, Listening, Usage};
+use super::{Connection, Listener, Listening, Usage};
 
+const TCP_ESTABLISHED: &str = "01";
 const TCP_LISTEN: &str = "0A";
 
 /// The socket table has the addresses and a number for each socket. The open
 /// files of a process say which of those numbers it holds.
 pub fn listening() -> Listening {
-    let sockets: HashMap<String, Listener> = ["/proc/net/tcp", "/proc/net/tcp6"]
-        .iter()
-        .filter_map(|table| fs::read_to_string(table).ok())
-        .flat_map(|table| parse_table(&table))
-        .collect();
+    let mut sockets: HashMap<String, Listener> = HashMap::new();
+    let mut connections: HashMap<String, Connection> = HashMap::new();
+    for table in ["/proc/net/tcp", "/proc/net/tcp6"] {
+        for (inode, socket) in parse_table(&fs::read_to_string(table).unwrap_or_default()) {
+            match socket {
+                Socket::Listens(listener) => {
+                    sockets.insert(inode, listener);
+                }
+                Socket::Connected(connection) => {
+                    connections.insert(inode, connection);
+                }
+            }
+        }
+    }
 
     let mut seen = HashSet::new();
     let mut processes = Vec::new();
@@ -24,6 +34,11 @@ pub fn listening() -> Listening {
         let mut found = Vec::new();
         for inode in socket_inodes(pid) {
             // A socket can be open twice in one process.
+            if let Some(connection) = connections.get_mut(&inode)
+                && connection.pids.last() != Some(&pid)
+            {
+                connection.pids.push(pid);
+            }
             if let Some(listener) = sockets.get(&inode)
                 && !found.contains(listener)
             {
@@ -44,7 +59,11 @@ pub fn listening() -> Listening {
         .collect();
     hidden.sort_unstable();
     hidden.dedup();
-    Listening { processes, hidden }
+    Listening {
+        processes,
+        hidden,
+        connections: connections.into_values().collect(),
+    }
 }
 
 pub(super) fn pids() -> Vec<i32> {
@@ -72,19 +91,35 @@ fn socket_inodes(pid: i32) -> Vec<String> {
         .collect()
 }
 
-/// The sockets that listen, by number.
-fn parse_table(table: &str) -> Vec<(String, Listener)> {
+#[derive(Debug, PartialEq)]
+enum Socket {
+    Listens(Listener),
+    Connected(Connection),
+}
+
+/// The sockets that listen or are connected, by number.
+fn parse_table(table: &str) -> Vec<(String, Socket)> {
     let read = |line: &str| {
         let mut fields = line.split_ascii_whitespace();
-        let (address, port) = fields.nth(1)?.split_once(':')?;
-        if fields.nth(1)? != TCP_LISTEN {
-            return None;
-        }
-        let listener = Listener {
-            port: u16::from_str_radix(port, 16).ok()?,
-            address: parse_address(address)?,
+        let end = |text: &str| {
+            let (address, port) = text.split_once(':')?;
+            let port = u16::from_str_radix(port, 16).ok()?;
+            Some(SocketAddr::new(parse_address(address)?, port))
         };
-        Some((fields.nth(5)?.to_string(), listener))
+        let (local, remote) = (end(fields.nth(1)?)?, end(fields.next()?)?);
+        let socket = match fields.next()? {
+            TCP_LISTEN => Socket::Listens(Listener {
+                port: local.port(),
+                address: local.ip(),
+            }),
+            TCP_ESTABLISHED => Socket::Connected(Connection {
+                local,
+                remote,
+                pids: Vec::new(),
+            }),
+            _ => return None,
+        };
+        Some((fields.nth(5)?.to_string(), socket))
     };
     table.lines().skip(1).filter_map(read).collect()
 }
@@ -227,14 +262,22 @@ mod tests {
    1: 0100007F:1F90 0100007F:C350 01 00000000:00000000 00:00000000 00000000  1000        0 42 1 0 20 4 0 10 -1
    2: 00000000000000000000000001000000:0BB8 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 43 1 0 100 0 0 10 0
    3: broken";
-        let listener = |port, address: &str| Listener {
-            port,
-            address: address.parse().unwrap(),
+        let listener = |port, address: &str| {
+            Socket::Listens(Listener {
+                port,
+                address: address.parse().unwrap(),
+            })
         };
+        let connection = Socket::Connected(Connection {
+            local: "127.0.0.1:8080".parse().unwrap(),
+            remote: "127.0.0.1:50000".parse().unwrap(),
+            pids: Vec::new(),
+        });
         assert_eq!(
             parse_table(table),
             [
                 ("41".to_string(), listener(8080, "127.0.0.1")),
+                ("42".to_string(), connection),
                 ("43".to_string(), listener(3000, "::1")),
             ]
         );

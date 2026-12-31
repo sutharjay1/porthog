@@ -228,12 +228,18 @@ pub fn project(folder: &str, home: &str) -> Option<String> {
     if path.parent().is_none() || path == home || is_app_folder(path, home) {
         return None;
     }
-    path.ancestors()
-        .take_while(|path| *path != home && path.parent().is_some())
-        .find(|path| PROJECT_FILES.iter().any(|file| path.join(file).exists()))
+    project_folder(path, home)
         .unwrap_or(path)
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
+}
+
+/// The closest folder at or above `folder` that holds a project.
+pub fn project_folder<'a>(folder: &'a Path, home: &Path) -> Option<&'a Path> {
+    folder
+        .ancestors()
+        .take_while(|path| *path != home && path.parent().is_some())
+        .find(|path| PROJECT_FILES.iter().any(|file| path.join(file).exists()))
 }
 
 /// Installed apps and the system run in folders of their own.
