@@ -29,14 +29,19 @@ main() {
   temp="$(mktemp -d)"
   trap 'rm -rf "$temp"' EXIT
   file="porthog-$system-$processor.tar.gz"
-  curl -fsSL "$site/download/$file.sha256" -o "$temp/$file.sha256" || fail "Could not download the checksum."
-  # After a release, a server on the way can still hold the last download. It
-  # has none under an address with the new checksum.
-  sum="$(cut -c 1-64 "$temp/$file.sha256" | head -n 1)"
-  curl -fsSL "$site/download/$file?sha256=$sum" -o "$temp/$file" || fail "Could not download Porthog."
   if command -v sha256sum >/dev/null; then check=sha256sum; else check="shasum -a 256"; fi
-  (cd "$temp" && $check -c "$file.sha256" >/dev/null 2>&1) ||
-    fail "The download is damaged. Run the command again."
+  # After a release, a server on the way can still hold the last download. It
+  # has none under an address with the new checksum. The second try is for a
+  # release that goes online at this moment.
+  good=no
+  for again in "" "&again=1"; do
+    if [ -n "$again" ]; then sleep 3; fi
+    curl -fsSL "$site/download/$file.sha256" -o "$temp/$file.sha256" || fail "Could not download the checksum."
+    sum="$(cut -c 1-64 "$temp/$file.sha256" | head -n 1)"
+    curl -fsSL "$site/download/$file?sha256=$sum$again" -o "$temp/$file" || fail "Could not download Porthog."
+    if (cd "$temp" && $check -c "$file.sha256" >/dev/null 2>&1); then good=yes; break; fi
+  done
+  [ $good = yes ] || fail "The download is damaged. Run the command again."
 
   tar -xzf "$temp/$file" -C "$temp" porthog
   mkdir -p "$dir"

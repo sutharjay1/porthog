@@ -15,6 +15,9 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use sha2::{Digest, Sha256};
 
+use crate::arguments::DEFAULT_PORT;
+use crate::server;
+
 const CURRENT: &str = env!("CARGO_PKG_VERSION");
 const PROGRAM: &str = if cfg!(windows) {
     "porthog.exe"
@@ -65,6 +68,9 @@ pub fn run() -> Result<(), String> {
     println!(
         "Upgraded Porthog from {CURRENT} to {newest}\nSee what is new: https://porthog.dev/changelog"
     );
+    if server::is_running(DEFAULT_PORT) {
+        println!("Stop porthog ui and start it again to use the new version there.");
+    }
     Ok(())
 }
 

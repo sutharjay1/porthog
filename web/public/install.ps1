@@ -21,14 +21,19 @@
   $temp = Join-Path ([IO.Path]::GetTempPath()) "porthog-$([Guid]::NewGuid())"
   New-Item -ItemType Directory -Path $temp | Out-Null
   try {
-    Invoke-WebRequest "$site/download/$file.sha256" -OutFile "$temp\$file.sha256" -UseBasicParsing
-    $expected = (Get-Content "$temp\$file.sha256" -Raw).Substring(0, 64)
     # After a release, a server on the way can still hold the last download. It
-    # has none under an address with the new checksum.
-    Invoke-WebRequest "$site/download/${file}?sha256=$expected" -OutFile "$temp\$file" -UseBasicParsing
-    if ((Get-FileHash "$temp\$file" -Algorithm SHA256).Hash -ne $expected) {
-      throw 'The download is damaged. Run the command again.'
+    # has none under an address with the new checksum. The second try is for a
+    # release that goes online at this moment.
+    $good = $false
+    foreach ($again in '', '&again=1') {
+      if ($again) { Start-Sleep 3 }
+      Invoke-WebRequest "$site/download/$file.sha256" -OutFile "$temp\$file.sha256" -UseBasicParsing
+      $expected = (Get-Content "$temp\$file.sha256" -Raw).Substring(0, 64)
+      Invoke-WebRequest "$site/download/${file}?sha256=$expected$again" -OutFile "$temp\$file" -UseBasicParsing
+      $good = (Get-FileHash "$temp\$file" -Algorithm SHA256).Hash -eq $expected
+      if ($good) { break }
     }
+    if (-not $good) { throw 'The download is damaged. Run the command again.' }
     Expand-Archive "$temp\$file" "$temp\new"
 
     New-Item -ItemType Directory -Path $dir -Force | Out-Null
