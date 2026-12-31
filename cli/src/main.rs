@@ -96,9 +96,6 @@ fn main() -> ExitCode {
                 );
                 return ExitCode::FAILURE;
             }
-            if server::is_running(DEFAULT_PORT) {
-                println!("Stop porthog ui and start it again to use the new version there.");
-            }
         }
     }
     ExitCode::SUCCESS

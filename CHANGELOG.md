@@ -4,6 +4,15 @@ New in Porthog, newest first. The page at
 [porthog.dev/changelog](https://porthog.dev/changelog) is made from this file.
 [CONTRIBUTING.md](CONTRIBUTING.md#changelog) shows how to add a release.
 
+## 0.8.1: Two small fixes
+
+2026-12-31
+
+- **Upgrade.** `porthog upgrade` asks you to restart `porthog ui` only when it
+  installed a new version.
+- **Install.** The install line tries the download a second time when a release
+  goes online at that moment.
+
 ## 0.8.0: Upgrade with one command
 
 2026-12-31

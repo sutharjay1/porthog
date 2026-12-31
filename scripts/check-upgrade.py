@@ -134,8 +134,17 @@ def main(folder):
     print("Already the newest:")
     install()
     serve(old, stale)
-    result = upgrade()
-    assert result.returncode == 0 and "newest version" in result.stdout, result
+    # Another porthog ui can have this port already, and that is fine too.
+    page = subprocess.Popen([program, "ui", "--no-open"], stdout=subprocess.PIPE)
+    page.stdout.readline()
+    try:
+        result = upgrade()
+    finally:
+        page.kill()
+        page.wait()
+    # Nothing changed, so there is no reason to start porthog ui again.
+    assert result.returncode == 0, result
+    assert result.stdout == f"Porthog {old} is the newest version.\n", result
     assert [path for path, _ in requests] == ["/download/version.txt"]
 
     print("Newer than the website:")
