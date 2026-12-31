@@ -19,6 +19,7 @@ import {
   GitBranch,
   Globe,
   Info,
+  LayoutBento,
   Layers,
   Lock,
   Moon,
@@ -27,8 +28,10 @@ import {
   Server,
   Settings,
   Sun,
+  Table,
   Terminal,
   Bin,
+  X,
 } from "@keyline-icons/react"
 
 import type { IconComponent } from "@/lib/icon-context"
@@ -38,7 +41,9 @@ import type { Process } from "@/ports/types"
 
 export const icons = {
   branch: keyline(GitBranch),
+  blocks: keyline(LayoutBento),
   browser: keyline(ArrowUpRight),
+  close: keyline(X),
   copied: keyline(Check),
   copy: keyline(Copy),
   folder: keyline(FolderOpen),
@@ -52,6 +57,7 @@ export const icons = {
   dark: keyline(Moon),
   search: keyline(Search),
   light: keyline(Sun),
+  table: keyline(Table),
   terminal: keyline(Terminal),
   window: keyline(AppWindow),
   code: keyline(CodeXml),
